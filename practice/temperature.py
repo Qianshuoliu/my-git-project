@@ -11,10 +11,10 @@ def main():
     if choice == "1":
         num = float(input("请输入温度值："))
         # print(c_to_f(num))
-        print(f"{num}°C = {c_to_f(num)}°F")
+        print(f"{num}°C = {c_to_f(num):.2f}°F")
     if choice == "2":
         num = float(input("请输入温度值："))
-        print(f"{num}°F= {f_to_c(num):.2f}°C ")
+        print(f"{num}°F= {f_to_c(num):.2f}°C")
 
 if __name__ == "__main__":
     main()
