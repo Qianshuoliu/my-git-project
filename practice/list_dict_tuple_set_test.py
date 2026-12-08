@@ -1,5 +1,5 @@
 grade = [88, 95, 88, 70, 100, 95]
-unique_grade = set(grade)
+unique_grade = set(grade)  # list也可以这样用，直接强制转成list
 new_grade = []
 for i in unique_grade:
     new_grade.append(i)

@@ -3,7 +3,7 @@ print(goods["price"])
 print(goods.get("color"))
 
 goods["color"] = "red"
-goods["price"] = "4.9"
+goods["price"] = 4.9
 print(goods)
 
 goods.pop("stock")

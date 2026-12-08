@@ -28,3 +28,4 @@ new_students = ["小红","小刚"]
 students.extend(new_students)
 print(students)
 print(students[0:3])
+

@@ -14,4 +14,4 @@ stu2 = {"python","go","c++"}
 
 print(f"交集:{stu1 & stu2}")
 print(f"并集:{stu1 | stu2}")
-print(f"补集:{stu1 - stu2}")
+print(f"补集(差集):{stu1 - stu2}")
