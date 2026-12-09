@@ -39,4 +39,4 @@ print("二维 + 列向量:\n", matrix + col)
 bad_arr = np.array([1, 2])      # 形状 (2,)
 
 # 运行这行代码会报错，因为 (2, 3) 和 (2,) 从右往左比，3 和 2 不相等，也没有 1。
-print(matrix + bad_arr) 
+# print(matrix + bad_arr) 
