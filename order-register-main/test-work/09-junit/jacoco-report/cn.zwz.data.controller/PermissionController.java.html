@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PermissionController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.controller</a> &gt; <span class="el_source">PermissionController.java</span></div><h1>PermissionController.java</h1><pre class="source lang-java linenums">package cn.zwz.data.controller;
+
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.log.LogType;
+import cn.zwz.basics.log.SystemLog;
+import cn.zwz.basics.parameter.CommonConstant;
+import cn.zwz.basics.redis.RedisTemplateHelper;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.utils.SecurityUtil;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.security.permission.MySecurityMetadataSource;
+import cn.zwz.data.entity.*;
+import cn.zwz.data.service.*;
+import cn.zwz.data.utils.VoUtil;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.data.vo.MenuVo;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.Data;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;菜单/权限管理接口&quot;)
+@RequestMapping(&quot;/zwz/permission&quot;)
+@CacheConfig(cacheNames = &quot;permission&quot;)
+@Transactional
+<span class="nc" id="L46">public class PermissionController {</span>
+
+    @Autowired
+    private SecurityUtil securityUtil;
+
+    @Autowired
+    private MySecurityMetadataSource mySecurityMetadataSource;
+
+    @Autowired
+    private IRolePermissionService iRolePermissionService;
+
+    @Autowired
+    private IPermissionService iPermissionService;
+
+    @Autowired
+    private IUserRoleService iUserRoleService;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private RedisTemplateHelper redisTemplateHelper;
+
+    @Autowired
+    private IRoleService iRoleService;
+
+    @Autowired
+    private IUserService iUserService;
+
+    @SystemLog(about = &quot;查询菜单权限拥有者&quot;, type = LogType.DATA_CENTER,doType = &quot;PERMISSION-01&quot;)
+    @ApiOperation(value = &quot;查询菜单权限拥有者&quot;)
+    @RequestMapping(value = &quot;/getUserByPermission&quot;, method = RequestMethod.GET)
+    public Result&lt;List&lt;UserByPermissionVo&gt;&gt; getUserByPermission(@RequestParam String permissionId){
+<span class="nc" id="L79">        Permission permission = iPermissionService.getById(permissionId);</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if(permission == null) {</span>
+<span class="nc" id="L81">            return ResultUtil.error(&quot;该菜单已被删除&quot;);</span>
+        }
+<span class="nc" id="L83">        List&lt;UserByPermissionVo&gt; ansList = new ArrayList&lt;&gt;();</span>
+        // 查询用户
+<span class="nc" id="L85">        QueryWrapper&lt;RolePermission&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L86">        qw.eq(&quot;permission_id&quot;,permissionId);</span>
+<span class="nc" id="L87">        List&lt;RolePermission&gt; rolePermissionList = iRolePermissionService.list(qw);</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        for (RolePermission rp : rolePermissionList) {</span>
+<span class="nc" id="L89">            Role role = iRoleService.getById(rp.getRoleId());</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">            if(role != null) {</span>
+<span class="nc" id="L91">                QueryWrapper&lt;UserRole&gt; urQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L92">                urQw.eq(&quot;role_id&quot;,role.getId());</span>
+<span class="nc" id="L93">                List&lt;UserRole&gt; userRoleList = iUserRoleService.list(urQw);</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">                for (UserRole ur : userRoleList) {</span>
+<span class="nc" id="L95">                    User user = iUserService.getById(ur.getUserId());</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">                    if(user != null) {</span>
+<span class="nc" id="L97">                        boolean flag = false;</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                        for (UserByPermissionVo vo : ansList) {</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">                            if(Objects.equals(vo.getUserId(),user.getId())) {</span>
+<span class="nc" id="L100">                                flag = true;</span>
+<span class="nc" id="L101">                                vo.setRoleStr(vo.getRoleStr() + role.getName() + &quot;(&quot; + role.getDescription() + &quot;) &quot;);</span>
+<span class="nc" id="L102">                                break;</span>
+                            }
+<span class="nc" id="L104">                        }</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">                        if(!flag) {</span>
+<span class="nc" id="L106">                            UserByPermissionVo vo = new UserByPermissionVo();</span>
+<span class="nc" id="L107">                            vo.setUserId(user.getId());</span>
+<span class="nc" id="L108">                            vo.setUserName(user.getNickname());</span>
+<span class="nc" id="L109">                            vo.setRoleStr(role.getName());</span>
+<span class="nc" id="L110">                            vo.setCode(user.getUsername());</span>
+<span class="nc" id="L111">                            vo.setMobile(user.getMobile());</span>
+<span class="nc" id="L112">                            ansList.add(vo);</span>
+                        }
+                    }
+<span class="nc" id="L115">                }</span>
+            }
+<span class="nc" id="L117">        }</span>
+<span class="nc" id="L118">        return new ResultUtil&lt;List&lt;UserByPermissionVo&gt;&gt;().setData(ansList);</span>
+    }
+
+<span class="nc bnc" id="L121" title="All 46 branches missed.">    @Data</span>
+    private static class UserByPermissionVo{
+<span class="nc" id="L123">        private String userId;</span>
+<span class="nc" id="L124">        private String userName;</span>
+<span class="nc" id="L125">        private String roleStr;</span>
+<span class="nc" id="L126">        private String code;</span>
+<span class="nc" id="L127">        private String mobile;</span>
+    }
+
+    @ApiOperation(value = &quot;根据层级查询菜单&quot;)
+    private List&lt;Permission&gt; getPermissionListByLevel(int level) {
+<span class="nc" id="L132">        QueryWrapper&lt;Permission&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L133">        qw.eq(&quot;level&quot;,level);</span>
+<span class="nc" id="L134">        qw.orderByAsc(&quot;sort_order&quot;);</span>
+<span class="nc" id="L135">        return iPermissionService.list(qw);</span>
+    }
+    private List&lt;Permission&gt; getPermissionByUserId(String userId) {
+<span class="nc" id="L138">        QueryWrapper&lt;UserRole&gt; urQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L139">        urQw.eq(&quot;user_id&quot;,userId);</span>
+<span class="nc" id="L140">        List&lt;UserRole&gt; userRoleList = iUserRoleService.list(urQw);</span>
+<span class="nc" id="L141">        List&lt;Permission&gt; permissionList = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">        for (UserRole userRole : userRoleList) {</span>
+<span class="nc" id="L143">            QueryWrapper&lt;RolePermission&gt; rpQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L144">            rpQw.eq(&quot;role_id&quot;,userRole.getRoleId());</span>
+<span class="nc" id="L145">            List&lt;RolePermission&gt; rolePermissionList = iRolePermissionService.list(rpQw);</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">            for (RolePermission rolePermission : rolePermissionList) {</span>
+<span class="nc" id="L147">                boolean flag = true;</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">                for (Permission permission : permissionList) {</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                    if(Objects.equals(permission.getId(),rolePermission.getPermissionId())) {</span>
+<span class="nc" id="L150">                        flag = false;</span>
+<span class="nc" id="L151">                        break;</span>
+                    }
+<span class="nc" id="L153">                }</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">                if(flag) {</span>
+<span class="nc" id="L155">                    permissionList.add(iPermissionService.getById(rolePermission.getPermissionId()));</span>
+                }
+<span class="nc" id="L157">            }</span>
+<span class="nc" id="L158">        }</span>
+<span class="nc" id="L159">        return permissionList;</span>
+    }
+
+    @SystemLog(about = &quot;查询菜单&quot;, type = LogType.DATA_CENTER,doType = &quot;PERMISSION-02&quot;)
+    @RequestMapping(value = &quot;/getMenuList&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询菜单&quot;)
+    public Result&lt;List&lt;MenuVo&gt;&gt; getMenuList(){
+<span class="nc" id="L166">        List&lt;MenuVo&gt; menuList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L167">        User currUser = securityUtil.getCurrUser();</span>
+<span class="nc" id="L168">        String keyInRedis = &quot;permission::userMenuList:&quot; + currUser.getId();</span>
+<span class="nc" id="L169">        String valueInRedis = redisTemplate.opsForValue().get(keyInRedis);</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(valueInRedis)){</span>
+<span class="nc" id="L171">            menuList = new Gson().fromJson(valueInRedis, new TypeToken&lt;List&lt;MenuVo&gt;&gt;(){}.getType());</span>
+<span class="nc" id="L172">            return new ResultUtil&lt;List&lt;MenuVo&gt;&gt;().setData(menuList);</span>
+        }
+        // 拥有的菜单列表
+<span class="nc" id="L175">        List&lt;Permission&gt; list = getPermissionByUserId(currUser.getId());</span>
+        // 顶级菜单
+<span class="nc bnc" id="L177" title="All 2 branches missed.">        for(Permission permission : list){</span>
+<span class="nc bnc" id="L178" title="All 4 branches missed.">            if(CommonConstant.PERMISSION_NAV.equals(permission.getType())&amp;&amp;CommonConstant.LEVEL_ZERO.equals(permission.getLevel())) {</span>
+<span class="nc" id="L179">                menuList.add(VoUtil.permissionToMenuVo(permission));</span>
+            }
+<span class="nc" id="L181">        }</span>
+        // 一级菜单
+<span class="nc" id="L183">        List&lt;MenuVo&gt; firstMenuList = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        for(Permission permission : list){</span>
+<span class="nc bnc" id="L185" title="All 4 branches missed.">            if(Objects.equals(CommonConstant.PERMISSION_PAGE,permission.getType()) &amp;&amp; Objects.equals(CommonConstant.LEVEL_ONE,permission.getLevel())) {</span>
+<span class="nc" id="L186">                firstMenuList.add(VoUtil.permissionToMenuVo(permission));</span>
+            }
+<span class="nc" id="L188">        }</span>
+        // 二级菜单
+<span class="nc" id="L190">        List&lt;MenuVo&gt; secondMenuList = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L191" title="All 2 branches missed.">        for(Permission permission : list){</span>
+<span class="nc bnc" id="L192" title="All 4 branches missed.">            if(Objects.equals(CommonConstant.PERMISSION_PAGE,permission.getType()) &amp;&amp; Objects.equals(CommonConstant.LEVEL_TWO,permission.getLevel())) {</span>
+<span class="nc" id="L193">                secondMenuList.add(VoUtil.permissionToMenuVo(permission));</span>
+            }
+<span class="nc" id="L195">        }</span>
+        // 按钮
+<span class="nc" id="L197">        List&lt;MenuVo&gt; buttonPermissions = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L198" title="All 2 branches missed.">        for(Permission permission : list){</span>
+<span class="nc bnc" id="L199" title="All 4 branches missed.">            if(Objects.equals(CommonConstant.PERMISSION_OPERATION,permission.getType()) &amp;&amp; Objects.equals(CommonConstant.LEVEL_THREE,permission.getLevel())) {</span>
+<span class="nc" id="L200">                buttonPermissions.add(VoUtil.permissionToMenuVo(permission));</span>
+            }
+<span class="nc" id="L202">        }</span>
+        // 有权限的二级菜单
+<span class="nc bnc" id="L204" title="All 2 branches missed.">        for(MenuVo vo : secondMenuList){</span>
+<span class="nc" id="L205">            List&lt;String&gt; permTypes = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L206" title="All 2 branches missed.">            for(MenuVo menuVo : buttonPermissions){</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">                if(Objects.equals(vo.getId(),menuVo.getParentId())){</span>
+<span class="nc" id="L208">                    permTypes.add(menuVo.getButtonType());</span>
+                }
+<span class="nc" id="L210">            }</span>
+<span class="nc" id="L211">            vo.setPermTypes(permTypes);</span>
+<span class="nc" id="L212">        }</span>
+        // 二连一
+<span class="nc bnc" id="L214" title="All 2 branches missed.">        for(MenuVo vo : firstMenuList) {</span>
+<span class="nc" id="L215">            List&lt;MenuVo&gt; secondMenu = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L216" title="All 2 branches missed.">            for(MenuVo menuVo : secondMenuList){</span>
+<span class="nc bnc" id="L217" title="All 2 branches missed.">                if(Objects.equals(vo.getId(),menuVo.getParentId())) {</span>
+<span class="nc" id="L218">                    secondMenu.add(menuVo);</span>
+                }
+<span class="nc" id="L220">            }</span>
+<span class="nc" id="L221">            vo.setChildren(secondMenu);</span>
+<span class="nc" id="L222">        }</span>
+        // 一连顶
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        for(MenuVo vo : menuList) {</span>
+<span class="nc" id="L225">            List&lt;MenuVo&gt; firstMenu = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L226" title="All 2 branches missed.">            for(MenuVo menuVo : firstMenuList){</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">                if(Objects.equals(vo.getId(),menuVo.getParentId())) {</span>
+<span class="nc" id="L228">                    firstMenu.add(menuVo);</span>
+                }
+<span class="nc" id="L230">            }</span>
+<span class="nc" id="L231">            vo.setChildren(firstMenu);</span>
+<span class="nc" id="L232">        }</span>
+<span class="nc" id="L233">        redisTemplate.opsForValue().set(keyInRedis, new Gson().toJson(menuList), 10L, TimeUnit.DAYS);</span>
+<span class="nc" id="L234">        return new ResultUtil&lt;List&lt;MenuVo&gt;&gt;().setData(menuList);</span>
+    }
+
+    @SystemLog(about = &quot;搜索菜单&quot;, type = LogType.DATA_CENTER,doType = &quot;PERMISSION-03&quot;)
+    @RequestMapping(value = &quot;/search&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;搜索菜单&quot;)
+    public Result&lt;List&lt;Permission&gt;&gt; searchPermissionList(@RequestParam String title){
+<span class="nc" id="L241">        QueryWrapper&lt;Permission&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L242">        qw.like(&quot;title&quot;,title);</span>
+<span class="nc" id="L243">        qw.orderByAsc(&quot;sort_order&quot;);</span>
+<span class="nc" id="L244">        return new ResultUtil&lt;List&lt;Permission&gt;&gt;().setData(iPermissionService.list(qw));</span>
+    }
+
+    @ApiOperation(value = &quot;根据父ID查询菜单&quot;)
+    private List&lt;Permission&gt; getPermissionListByParentId(String parentId) {
+<span class="nc" id="L249">        QueryWrapper&lt;Permission&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L250">        qw.eq(&quot;parent_id&quot;,parentId);</span>
+<span class="nc" id="L251">        qw.orderByAsc(&quot;sort_order&quot;);</span>
+<span class="nc" id="L252">        return iPermissionService.list(qw);</span>
+    }
+
+    @SystemLog(about = &quot;查询全部菜单&quot;, type = LogType.DATA_CENTER,doType = &quot;PERMISSION-04&quot;)
+    @RequestMapping(value = &quot;/getAllList&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询全部菜单&quot;)
+    @Cacheable(key = &quot;'allList'&quot;)
+    public Result&lt;List&lt;Permission&gt;&gt; getAllList(){
+        // 顶级菜单列表
+<span class="nc" id="L261">        List&lt;Permission&gt; list0 = getPermissionListByLevel(0);</span>
+<span class="nc bnc" id="L262" title="All 2 branches missed.">        for(Permission p0 : list0){</span>
+            // 一级
+<span class="nc" id="L264">            List&lt;Permission&gt; list1 = getPermissionListByParentId(p0.getId());</span>
+<span class="nc" id="L265">            p0.setChildren(list1);</span>
+            // 二级
+<span class="nc bnc" id="L267" title="All 2 branches missed.">            for(Permission p1 : list1){</span>
+<span class="nc" id="L268">                List&lt;Permission&gt; children1 = getPermissionListByParentId(p1.getId());</span>
+<span class="nc" id="L269">                p1.setChildren(children1);</span>
+                // 三级
+<span class="nc bnc" id="L271" title="All 2 branches missed.">                for(Permission p2 : children1){</span>
+<span class="nc" id="L272">                    List&lt;Permission&gt; children2 = getPermissionListByParentId(p2.getId());</span>
+<span class="nc" id="L273">                    p2.setChildren(children2);</span>
+<span class="nc" id="L274">                }</span>
+<span class="nc" id="L275">            }</span>
+<span class="nc" id="L276">        }</span>
+<span class="nc" id="L277">        return new ResultUtil&lt;List&lt;Permission&gt;&gt;().setData(list0);</span>
+    }
+
+    @SystemLog(about = &quot;删除菜单&quot;, type = LogType.DATA_CENTER,doType = &quot;PERMISSION-05&quot;)
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除菜单&quot;)
+    @CacheEvict(key = &quot;'menuList'&quot;)
+    public Result&lt;Object&gt; delByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L285" title="All 2 branches missed.">        for(String id : ids){</span>
+<span class="nc" id="L286">            QueryWrapper&lt;RolePermission&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L287">            qw.like(&quot;permission_id&quot;,id);</span>
+<span class="nc" id="L288">            long rolePermissionCount = iRolePermissionService.count(qw);</span>
+<span class="nc bnc" id="L289" title="All 2 branches missed.">            if(rolePermissionCount &gt; 0L) {</span>
+<span class="nc" id="L290">                Permission permission = iPermissionService.getById(id);</span>
+<span class="nc bnc" id="L291" title="All 2 branches missed.">                if(permission == null) {</span>
+<span class="nc" id="L292">                    return ResultUtil.error(&quot;菜单不存在&quot;);</span>
+                }
+<span class="nc" id="L294">                return ResultUtil.error(permission.getTitle() + &quot;菜单正在被角色使用，不能删除&quot;);</span>
+            }
+        }
+<span class="nc bnc" id="L297" title="All 2 branches missed.">        for(String id:ids){</span>
+<span class="nc" id="L298">            iPermissionService.removeById(id);</span>
+        }
+<span class="nc" id="L300">        mySecurityMetadataSource.loadResourceDefine();</span>
+<span class="nc" id="L301">        redisTemplate.delete(&quot;permission::allList&quot;);</span>
+<span class="nc" id="L302">        return ResultUtil.success();</span>
+    }
+
+    @SystemLog(about = &quot;添加菜单&quot;, type = LogType.DATA_CENTER,doType = &quot;PERMISSION-06&quot;)
+    @RequestMapping(value = &quot;/add&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;添加菜单&quot;)
+    @CacheEvict(key = &quot;'menuList'&quot;)
+    public Result&lt;Permission&gt; add(Permission permission){
+<span class="nc bnc" id="L310" title="All 2 branches missed.">        if(Objects.equals(CommonConstant.PERMISSION_OPERATION,permission.getType())) {</span>
+<span class="nc" id="L311">            QueryWrapper&lt;Permission&gt; perQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L312">            perQw.eq(&quot;title&quot;,permission.getTitle());</span>
+<span class="nc" id="L313">            long permissionByTitleCount = iPermissionService.count(perQw);</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">            if(permissionByTitleCount &gt; 0L){</span>
+<span class="nc" id="L315">                return new ResultUtil&lt;Permission&gt;().setErrorMsg(&quot;名称已存在&quot;);</span>
+            }
+        }
+<span class="nc" id="L318">        iPermissionService.saveOrUpdate(permission);</span>
+<span class="nc" id="L319">        mySecurityMetadataSource.loadResourceDefine();</span>
+<span class="nc" id="L320">        redisTemplate.delete(&quot;permission::allList&quot;);</span>
+<span class="nc" id="L321">        return new ResultUtil&lt;Permission&gt;().setData(permission);</span>
+    }
+
+    @SystemLog(about = &quot;编辑菜单&quot;, type = LogType.DATA_CENTER,doType = &quot;PERMISSION-07&quot;)
+    @RequestMapping(value = &quot;/edit&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;编辑菜单&quot;)
+    public Result&lt;Permission&gt; edit(Permission permission){
+<span class="nc bnc" id="L328" title="All 2 branches missed.">        if(Objects.equals(CommonConstant.PERMISSION_OPERATION,permission.getType())) {</span>
+<span class="nc" id="L329">            Permission p = iPermissionService.getById(permission.getId());</span>
+<span class="nc bnc" id="L330" title="All 2 branches missed.">            if(!Objects.equals(p.getTitle(),permission.getTitle())) {</span>
+<span class="nc" id="L331">                QueryWrapper&lt;Permission&gt; perQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L332">                perQw.eq(&quot;title&quot;,permission.getTitle());</span>
+<span class="nc" id="L333">                long permissionCount = iPermissionService.count(perQw);</span>
+<span class="nc bnc" id="L334" title="All 2 branches missed.">                if(permissionCount &gt; 0L){</span>
+<span class="nc" id="L335">                    return new ResultUtil&lt;Permission&gt;().setErrorMsg(&quot;名称已存在&quot;);</span>
+                }
+            }
+        }
+<span class="nc" id="L339">        iPermissionService.saveOrUpdate(permission);</span>
+<span class="nc" id="L340">        mySecurityMetadataSource.loadResourceDefine();</span>
+<span class="nc" id="L341">        Set&lt;String&gt; keysUser = redisTemplateHelper.keys(&quot;user:&quot; + &quot;*&quot;);</span>
+<span class="nc" id="L342">        redisTemplate.delete(keysUser);</span>
+<span class="nc" id="L343">        Set&lt;String&gt; keysUserMenu = redisTemplateHelper.keys(&quot;permission::userMenuList:*&quot;);</span>
+<span class="nc" id="L344">        redisTemplate.delete(keysUserMenu);</span>
+<span class="nc" id="L345">        redisTemplate.delete(&quot;permission::allList&quot;);</span>
+<span class="nc" id="L346">        return new ResultUtil&lt;Permission&gt;().setData(permission);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

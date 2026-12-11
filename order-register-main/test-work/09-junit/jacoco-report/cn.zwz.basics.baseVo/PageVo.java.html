@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PageVo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.baseVo</a> &gt; <span class="el_source">PageVo.java</span></div><h1>PageVo.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.baseVo;
+
+import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
+
+/**
+ * 分页VO类
+ * @author 郑为中
+ */
+<span class="nc bnc" id="L14" title="All 26 branches missed.">@Data</span>
+<span class="nc" id="L15">@AllArgsConstructor</span>
+<span class="nc" id="L16">@NoArgsConstructor</span>
+public class PageVo implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @ApiModelProperty(value = &quot;排序名称&quot;, notes = &quot;排序的字段名&quot;)
+<span class="nc" id="L22">    private String sort;</span>
+
+    @ApiModelProperty(value = &quot;页码编号&quot;, notes = &quot;即展示第几页&quot;)
+<span class="nc" id="L25">    private int pageNumber;</span>
+
+    @ApiModelProperty(value = &quot;排序类型&quot;, notes = &quot;升序asc,降序desc&quot;)
+<span class="nc" id="L28">    private String order;</span>
+
+    @ApiModelProperty(value = &quot;每页个数&quot;, notes = &quot;建议设置为15&quot;)
+<span class="nc" id="L31">    private int pageSize;</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

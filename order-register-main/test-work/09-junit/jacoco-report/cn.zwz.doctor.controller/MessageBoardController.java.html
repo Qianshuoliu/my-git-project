@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MessageBoardController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.doctor.controller</a> &gt; <span class="el_source">MessageBoardController.java</span></div><h1>MessageBoardController.java</h1><pre class="source lang-java linenums">package cn.zwz.doctor.controller;
+
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.utils.PageUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.utils.SecurityUtil;
+import cn.zwz.data.entity.User;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.doctor.entity.MessageBoard;
+import cn.zwz.doctor.service.IMessageBoardService;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Date;
+import java.util.List;
+
+/**
+ * @author 郑为中
+ */
+<span class="nc" id="L27">@Slf4j</span>
+@RestController
+@Api(tags = &quot;留言板管理&quot;)
+@RequestMapping(&quot;/zwz/messageBoard&quot;)
+@Transactional
+<span class="nc" id="L32">public class MessageBoardController {</span>
+
+    @Autowired
+    private IMessageBoardService iMessageBoardService;
+
+    @Autowired
+    private SecurityUtil securityUtil;
+
+    @RequestMapping(value = &quot;/getAll&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询所有留言&quot;)
+    public Result&lt;List&lt;MessageBoard&gt;&gt; getAll(){
+<span class="nc" id="L43">        return new ResultUtil&lt;List&lt;MessageBoard&gt;&gt;().setData(iMessageBoardService.list());</span>
+    }
+
+    @RequestMapping(value = &quot;/getByPage&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询留言&quot;)
+    public Result&lt;IPage&lt;MessageBoard&gt;&gt; getByPage(@ModelAttribute MessageBoard board,@ModelAttribute PageVo page){
+<span class="nc" id="L49">        QueryWrapper&lt;MessageBoard&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(board.getDate())) {</span>
+<span class="nc" id="L51">            qw.eq(&quot;date&quot;,board.getDate());</span>
+        }
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(board.getReplyId())) {</span>
+<span class="nc" id="L54">            qw.eq(&quot;reply_id&quot;,&quot;&quot;);</span>
+        }
+        else {
+<span class="nc" id="L57">            qw.eq(&quot;reply_id&quot;,board.getReplyId());</span>
+        }
+<span class="nc" id="L59">        return new ResultUtil&lt;IPage&lt;MessageBoard&gt;&gt;().setData(iMessageBoardService.page(PageUtil.initMpPage(page),qw));</span>
+    }
+
+    @RequestMapping(value = &quot;/insert&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;新增留言&quot;)
+    public Result&lt;MessageBoard&gt; insert(@RequestParam String content){
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(content)) {</span>
+<span class="nc" id="L66">            return ResultUtil.error(&quot;留言不能为空&quot;);</span>
+        }
+<span class="nc" id="L68">        User currUser = securityUtil.getCurrUser();</span>
+<span class="nc" id="L69">        MessageBoard messageBoard = new MessageBoard();</span>
+<span class="nc" id="L70">        messageBoard.setUserId(currUser.getId());</span>
+<span class="nc" id="L71">        messageBoard.setUserName(currUser.getNickname());</span>
+<span class="nc" id="L72">        messageBoard.setContent(content);</span>
+<span class="nc" id="L73">        messageBoard.setDate(getZwzNowTime());</span>
+<span class="nc" id="L74">        messageBoard.setReplyId(&quot;&quot;);</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if(iMessageBoardService.saveOrUpdate(messageBoard)){</span>
+<span class="nc" id="L76">            return new ResultUtil&lt;MessageBoard&gt;().setData(messageBoard);</span>
+        }
+<span class="nc" id="L78">        return ResultUtil.error();</span>
+    }
+
+    @RequestMapping(value = &quot;/insertReply&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;新增留言回复&quot;)
+    public Result&lt;MessageBoard&gt; insertReply(@RequestParam String content, @RequestParam String replyId){
+<span class="nc" id="L84">        User currUser = securityUtil.getCurrUser();</span>
+<span class="nc" id="L85">        MessageBoard mb = iMessageBoardService.getById(replyId);</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        if(mb == null) {</span>
+<span class="nc" id="L87">            return ResultUtil.error(&quot;回复留言已被删除&quot;);</span>
+        }
+<span class="nc" id="L89">        MessageBoard messageBoard = new MessageBoard();</span>
+<span class="nc" id="L90">        messageBoard.setUserId(currUser.getId());</span>
+<span class="nc" id="L91">        messageBoard.setUserName(currUser.getNickname());</span>
+<span class="nc" id="L92">        messageBoard.setDate(getZwzNowTime());</span>
+<span class="nc" id="L93">        messageBoard.setReplyId(replyId);</span>
+<span class="nc" id="L94">        messageBoard.setContent(content);</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        if(iMessageBoardService.saveOrUpdate(messageBoard)){</span>
+<span class="nc" id="L96">            return new ResultUtil&lt;MessageBoard&gt;().setData(messageBoard);</span>
+        }
+<span class="nc" id="L98">        return ResultUtil.error();</span>
+    }
+
+    @RequestMapping(value = &quot;/update&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;编辑留言&quot;)
+    public Result&lt;MessageBoard&gt; update(MessageBoard messageBoard){
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        if(iMessageBoardService.saveOrUpdate(messageBoard)){</span>
+<span class="nc" id="L105">            return new ResultUtil&lt;MessageBoard&gt;().setData(messageBoard);</span>
+        }
+<span class="nc" id="L107">        return ResultUtil.error();</span>
+    }
+
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除留言&quot;)
+    public Result&lt;Object&gt; delAllByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        for(String id : ids){</span>
+<span class="nc" id="L114">            iMessageBoardService.removeById(id);</span>
+        }
+<span class="nc" id="L116">        return ResultUtil.success();</span>
+    }
+
+    @ApiOperation(value = &quot;获取当前完整日期时间&quot;)
+    public static String getZwzNowTime() {
+<span class="nc" id="L121">        Date date = new Date();</span>
+<span class="nc" id="L122">        int hour = date.getHours();</span>
+<span class="nc" id="L123">        int minutes = date.getMinutes();</span>
+<span class="nc" id="L124">        int seconds = date.getSeconds();</span>
+<span class="nc" id="L125">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L126">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L127">        int date1 = date.getDate();</span>
+<span class="nc bnc" id="L128" title="All 4 branches missed.">        return &quot;&quot; + year + &quot;-&quot; + (month &lt; 10 ? &quot;0&quot; + month : month) + &quot;-&quot; + (date1 &lt; 10 ? &quot;0&quot; + date1 : date1)</span>
+<span class="nc bnc" id="L129" title="All 4 branches missed.">                + &quot; &quot; + hour + &quot;:&quot; + (minutes &lt; 10 ? &quot;0&quot; + minutes : minutes) + &quot;:&quot; + (seconds &lt; 10 ? &quot;0&quot; + seconds : seconds);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

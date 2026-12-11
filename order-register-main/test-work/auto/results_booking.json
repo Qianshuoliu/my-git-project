@@ -1,0 +1,247 @@
+{
+  "TC-120": {
+    "title": "患者查询医生",
+    "expected": "正常显示医生列表",
+    "actual": "患者端 getByPage 返回 total=13，首屏 10 条（王海花、阮土耿、陈伟 等）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-121": {
+    "title": "按科室查询",
+    "expected": "只显示该科室医生",
+    "actual": "subjectName=口腔科 返回 4 条，非本科室 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-122": {
+    "title": "按医生姓名查询",
+    "expected": "只显示该医生",
+    "actual": "doctorName=王海花 返回 1 条：王海花",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-123": {
+    "title": "按职称查询",
+    "expected": "只显示该职称医生",
+    "actual": "postLevel=主任医师 返回 7 条，非该职称 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-124": {
+    "title": "筛选今日号",
+    "expected": "只显示今日号源",
+    "actual": "noeDate=是 请求 HTTP 200，响应体为空；后端日志 SQLSyntaxErrorException: Table 'order.t_doctor' doesn't exist（代码写 t_doctor/t_doctor_scheduling，实际为 a_* 表）",
+    "status": "失败",
+    "defect": "BUG-025"
+  },
+  "TC-125": {
+    "title": "正常预约",
+    "expected": "预约成功",
+    "actual": "返回：预约成功!；号源 order_flag=1，生成订单 1 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-126": {
+    "title": "无号源预约",
+    "expected": "提示无号源",
+    "actual": "号源不存在：号源不存在；已被占用号源：您手慢拉,该号已被别人预约!",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-127": {
+    "title": "预约前二次确认",
+    "expected": "弹出二次确认框",
+    "actual": "前端 guaOrder/index.vue:382-400 使用 $Modal.confirm({title:'确认预约',content:'您确认要预约该医生的号?'})，确认后才调用 addOrder；未确认不发请求",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-128": {
+    "title": "取消预约",
+    "expected": "取消成功",
+    "actual": "返回：取消成功；订单 status=1（1 为已取消）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-129": {
+    "title": "取消后再次预约",
+    "expected": "可再次预约（号源应恢复）",
+    "actual": "取消后 order_flag=0，再次预约返回：预约成功!，有效订单 1 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-130": {
+    "title": "重复预约同一号源",
+    "expected": "提示已预约，不生成重复订单",
+    "actual": "返回：您已预约过该号源,请勿重复预约；该号源有效订单 1 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-131": {
+    "title": "预约不同医生",
+    "expected": "可分别预约成功",
+    "actual": "在陈伟时段预约返回：预约成功!；该患者有效订单 1→2",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-132": {
+    "title": "预约成功订单生成",
+    "expected": "生成订单记录",
+    "actual": "返回：预约成功!；订单记录 已生成 id=2119743469504303104",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-133": {
+    "title": "订单金额正确",
+    "expected": "金额与挂号费一致",
+    "actual": "订单 money_data=15.00，医生挂号费 order_money=15.00；医生=王海花 排号=1 时段=0 日期=2026-12-22",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-134": {
+    "title": "订单状态正确",
+    "expected": "状态为未支付",
+    "actual": "订单 money_flag=0、status=0（0/0 表示未支付、未取消）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-135": {
+    "title": "预约信息持久化",
+    "expected": "数据库有对应记录",
+    "actual": "库中记录 id=2119743470338969600 order_id=2119743470007619585 doctor=王海花 金额=15.00",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-136": {
+    "title": "刷新页面订单仍存在",
+    "expected": "订单仍存在",
+    "actual": "重新拉取「我的挂号」共 5 条，TC-132 订单仍在列表中",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-137": {
+    "title": "我的挂号列表",
+    "expected": "显示我的订单列表",
+    "actual": "getMyOrderList 返回 5 条，均为本人订单",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-138": {
+    "title": "订单分页",
+    "expected": "正确分页",
+    "actual": "total=7；第1页 1 条（071552），第2页 1 条（213952），两页不同",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-139": {
+    "title": "订单搜索",
+    "expected": "正确搜索",
+    "actual": "按医生姓名「王海花」搜索返回 6 条，不符合 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-140": {
+    "title": "未登录预约",
+    "expected": "提示先登录",
+    "actual": "无 token 请求返回 code=401，message=登陆失效",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-141": {
+    "title": "患者越权查看他人订单",
+    "expected": "看不到他人订单",
+    "actual": "p2 查询订单 1 条，其中他人订单 0 条；p2 付款 p1 订单返回：无权操作该订单",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-142": {
+    "title": "管理员查看全部订单",
+    "expected": "可查看全部订单",
+    "actual": "管理员 getAll 返回 21 条，库中共 21 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-143": {
+    "title": "管理员编辑订单",
+    "expected": "可编辑",
+    "actual": "返回：OK；库中 user_name 变为「管理员改名」",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-144": {
+    "title": "管理员删除订单",
+    "expected": "可删除",
+    "actual": "返回：OK；库中剩余 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-145": {
+    "title": "非法订单ID",
+    "expected": "返回明确错误，不崩溃",
+    "actual": "预约非法 id：号源不存在；付款非法 id：挂号单不存在",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-146": {
+    "title": "空订单参数",
+    "expected": "返回参数错误",
+    "actual": "空参数请求 HTTP 400，code=None，message={'timestamp': '2026-11-09T18:46:41.790+08:00', 'status': 400, 'error': 'Bad Request', 'path': '/zwz/hospitalOr",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-147": {
+    "title": "重复提交预约按钮",
+    "expected": "只生成一个订单",
+    "actual": "同一号源连续提交 5 次：成功 1 次，生成订单 1 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-148": {
+    "title": "网络延迟重复提交",
+    "expected": "幂等，只生成一个订单",
+    "actual": "5 并发重复提交：成功 1 次，生成订单 1 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-149": {
+    "title": "预约超时",
+    "expected": "超时提示，可重试",
+    "actual": "客户端 50ms 超时抛出异常（未触发）；2s 后库中订单 1 条；重试返回：您已预约过该号源,请勿重复预约，最终订单 1 条，无重复",
+    "status": "失败",
+    "defect": "待登记"
+  },
+  "TC-150": {
+    "title": "号源扣减原子性",
+    "expected": "号源扣减原子、准确",
+    "actual": "10 线程抢 1 个号：成功 1 次，订单 1 条，order_flag=1",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-151": {
+    "title": "取消后恢复号源",
+    "expected": "号源恢复",
+    "actual": "取消返回：取消成功；order_flag=0",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-152": {
+    "title": "付款后订单状态变化",
+    "expected": "状态变已支付",
+    "actual": "付款返回：付款成功；订单 money_flag=1（1 为已支付）、status=0",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-153": {
+    "title": "付款重复提交",
+    "expected": "不重复扣款",
+    "actual": "二次付款返回：该订单已付款,请勿重复付款；money_flag 仍为 1",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-154": {
+    "title": "异常状态付款",
+    "expected": "拒绝付款",
+    "actual": "对已取消订单付款返回：该订单已取消,无法付款；money_flag=0、status=1",
+    "status": "通过",
+    "defect": ""
+  }
+}

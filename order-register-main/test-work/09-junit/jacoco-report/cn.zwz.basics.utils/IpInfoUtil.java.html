@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IpInfoUtil.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.utils</a> &gt; <span class="el_source">IpInfoUtil.java</span></div><h1>IpInfoUtil.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.utils;
+
+import cn.hutool.http.HttpUtil;
+import cn.zwz.data.utils.ZwzNullUtils;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import javax.servlet.http.HttpServletRequest;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.Objects;
+
+/**
+ * IP地址工具类
+ * @author 郑为中
+ */
+<span class="nc" id="L21">@Slf4j</span>
+@Component
+<span class="nc" id="L23">public class IpInfoUtil {</span>
+
+<span class="nc" id="L25">    @ApiModelProperty(value = &quot;腾讯地图的KEY值&quot;)</span>
+    private String key = &quot;XXXXX-XXXXX-XXXXX-XXXXX-XXXXX&quot;;
+
+    private static final String IP_HEADER_PRE_ONE = &quot;x-forwarded-for&quot;;
+
+    private static final String IP_HEADER_PRE_TWO = &quot;Proxy-Client-IP&quot;;
+
+    private static final String IP_HEADER_PRE_THREE = &quot;WL-Proxy-Client-IP&quot;;
+
+    private static final String IP_HEADER_NONE = &quot;unknown&quot;;
+
+    private static final String IP_HEADER_LOCAL_HOST = &quot;127.0.0.1&quot;;
+
+    private static final String IP_HEADER_LOCAL_LONG_HOST = &quot;0:0:0:0:0:0:0:1&quot;;
+
+    private static final String TXDT_URL_PRE = &quot;https://apis.map.qq.com/ws/location/v1/ip?key=&quot;;
+
+    @ApiOperation(value = &quot;查询IP地址的区县&quot;)
+    public String getIpCity(HttpServletRequest request){
+<span class="nc" id="L44">        String url = TXDT_URL_PRE + key + &quot;&amp;ip=&quot; + getRequestIpAddress(request);</span>
+<span class="nc" id="L45">        String resultStr = &quot;本地测试&quot;;</span>
+        try {
+<span class="nc" id="L47">            JsonObject objectResult = JsonParser.parseString(HttpUtil.get(url, 3000)).getAsJsonObject();</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">            if(Objects.equals(objectResult.get(&quot;status&quot;).getAsString(),&quot;0&quot;)) {</span>
+<span class="nc" id="L49">                JsonObject adInfo = objectResult.get(&quot;result&quot;).getAsJsonObject().get(&quot;ad_info&quot;).getAsJsonObject();</span>
+<span class="nc" id="L50">                String nationStr = adInfo.get(&quot;nation&quot;).getAsString();</span>
+<span class="nc" id="L51">                String provinceStr = adInfo.get(&quot;province&quot;).getAsString();</span>
+<span class="nc" id="L52">                String cityStr = adInfo.get(&quot;city&quot;).getAsString();</span>
+<span class="nc" id="L53">                String districtStr = adInfo.get(&quot;district&quot;).getAsString();</span>
+<span class="nc bnc" id="L54" title="All 4 branches missed.">                if(!ZwzNullUtils.isNull(nationStr) &amp;&amp; ZwzNullUtils.isNull(provinceStr)){</span>
+<span class="nc" id="L55">                    resultStr = nationStr;</span>
+                } else {
+<span class="nc" id="L57">                    resultStr = provinceStr;</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">                    if(!ZwzNullUtils.isNull(cityStr)){</span>
+<span class="nc" id="L59">                        resultStr += &quot;-&quot; + cityStr;</span>
+                    }
+<span class="nc bnc" id="L61" title="All 2 branches missed.">                    if(!ZwzNullUtils.isNull(districtStr)){</span>
+<span class="nc" id="L62">                        resultStr += &quot;-&quot; + districtStr;</span>
+                    }
+                }
+            }
+<span class="nc" id="L66">        } catch (Exception e) {</span>
+<span class="nc" id="L67">            log.warn(&quot;区县查询失败&quot;);</span>
+<span class="nc" id="L68">        }</span>
+<span class="nc" id="L69">        return resultStr;</span>
+    }
+
+    @ApiOperation(value = &quot;查询请求的IP地址&quot;)
+    public String getRequestIpAddress(HttpServletRequest request) {
+<span class="nc" id="L74">        String ipAddress = request.getHeader(IP_HEADER_PRE_ONE);</span>
+<span class="nc bnc" id="L75" title="All 6 branches missed.">        if (ipAddress == null || ipAddress.length() &lt; 1 || IP_HEADER_NONE.equalsIgnoreCase(ipAddress)) {</span>
+<span class="nc" id="L76">            ipAddress = request.getHeader(IP_HEADER_PRE_TWO);</span>
+        }
+<span class="nc bnc" id="L78" title="All 6 branches missed.">        if (ipAddress == null || ipAddress.length() &lt; 1 || IP_HEADER_NONE.equalsIgnoreCase(ipAddress)) {</span>
+<span class="nc" id="L79">            ipAddress = request.getHeader(IP_HEADER_PRE_THREE);</span>
+        }
+<span class="nc bnc" id="L81" title="All 6 branches missed.">        if (ipAddress == null || ipAddress.length() &lt; 1 || IP_HEADER_NONE.equalsIgnoreCase(ipAddress)) {</span>
+<span class="nc" id="L82">            ipAddress = request.getRemoteAddr();</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            if (Objects.equals(IP_HEADER_LOCAL_HOST,ipAddress)) {</span>
+<span class="nc" id="L84">                InetAddress inetAddress = null;</span>
+                try {
+<span class="nc" id="L86">                    inetAddress = InetAddress.getLocalHost();</span>
+<span class="nc" id="L87">                } catch (UnknownHostException exception) {</span>
+<span class="nc" id="L88">                    exception.printStackTrace();</span>
+<span class="nc" id="L89">                }</span>
+<span class="nc" id="L90">                ipAddress = inetAddress.getHostAddress();</span>
+            }
+        }
+<span class="nc bnc" id="L93" title="All 4 branches missed.">        if (ipAddress != null &amp;&amp; ipAddress.length() &gt; 15) {</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">            if (ipAddress.indexOf(&quot;,&quot;) &gt; 0) {</span>
+<span class="nc" id="L95">                ipAddress = ipAddress.substring(0, ipAddress.indexOf(&quot;,&quot;));</span>
+            }
+        }
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        if(Objects.equals(IP_HEADER_LOCAL_LONG_HOST,ipAddress)){</span>
+<span class="nc" id="L99">            ipAddress = IP_HEADER_LOCAL_HOST;</span>
+        }
+<span class="nc" id="L101">        return ipAddress;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

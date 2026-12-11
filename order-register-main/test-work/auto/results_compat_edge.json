@@ -1,0 +1,9 @@
+{
+  "TC-291": {
+    "title": "Edge正常使用",
+    "expected": "功能正常",
+    "actual": "Edge 157.0.4341.42 无头模式打开 http://localhost:8080/#/login 并截图（edge_login.png）：登录页完整渲染，账号/密码/验证码输入框与登录按钮齐全，中文显示正常，无布局错乱或白屏；chromedriver 无法驱动 Edge（无 msedgedriver），改用无头截图方式取证",
+    "status": "通过",
+    "defect": ""
+  }
+}

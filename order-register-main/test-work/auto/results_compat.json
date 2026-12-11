@@ -1,0 +1,58 @@
+{
+  "TC-290": {
+    "title": "Chrome正常使用",
+    "expected": "功能正常",
+    "actual": "Chrome 1600x900：登录态注入成功，菜单项 20 个，进入医生管理后列表 28 行，页面标题「医生管理 - 基于Vue和SpringBoot的通用管理系统」",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-292": {
+    "title": "不同窗口尺寸",
+    "expected": "布局自适应，不错位",
+    "actual": "依次切换 4 种分辨率：1920x1080 横向溢出 0px，菜单可见，表头在；1366x768 横向溢出 0px，菜单可见，表头在；1024x768 横向溢出 0px，菜单可见，表头在；800x600 横向溢出 0px，菜单可见，表头在",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-293": {
+    "title": "刷新页面",
+    "expected": "页面正常，状态保持",
+    "actual": "连续刷新 3 次：行数 28→[28, 28, 28]，URL 未变，登录令牌 kept",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-294": {
+    "title": "浏览器前进后退",
+    "expected": "页面正常",
+    "actual": "医生管理→新闻管理→后退→前进：后退后 URL /doctorTwo/zwzDoctor，前进后 URL /doctorTwo/zwzNews，页面正常渲染",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-295": {
+    "title": "网络断开提示",
+    "expected": "给出明确网络错误提示",
+    "actual": "CDP 置为离线后点击「新闻管理」：页面提示框文案「1.XXXXXXXXXXXXXXXXXXXXXXXX2.XXXXXXXXXXXXXXXXXXXXXXXX3.XXXXXXXXXXXXXXXXXXXXXXXX」，页面片段「用户管理 部门管理 文件管理 权限管理 日志管理 数据字典 代码生成 数据中心 样例演示 科室医生 预约挂号 医院时政 关闭菜单 主页 医生管理 搜索 重置 添加 删除 导出 列筛选 使用教程 医生姓名 医生年龄 学历学」",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-299": {
+    "title": "中文输入与显示",
+    "expected": "中文正常输入与显示",
+    "actual": "搜索框输入中文「王」→ 回读值「王」，列表返回 2 行，首行文本「  王琼 41 本科学士 2016-12-07 温州医科大学 副主任医师 眼视光 眼科 副主任医师，2005年获温州医科大学眼视光学士学位，2009年获温州医科大学眼科硕士学位，从」",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-300": {
+    "title": "多次刷新后登录状态与页面数据一致",
+    "expected": "登录状态与页面数据一致",
+    "actual": "刷新 5 次：(行数,令牌有效)=[(28, 1), (28, 1), (28, 1), (28, 1), (28, 1)]，基准行数 2，URL /doctorTwo/zwzDoctor",
+    "status": "失败",
+    "defect": "待登记"
+  },
+  "TC-291": {
+    "title": "Edge正常使用",
+    "expected": "功能正常",
+    "actual": "Edge 未能启动自动化会话：timed out（本机无 msedgedriver，chromedriver 157.0.8103.38 与 Edge 157.0.4341.42 不匹配）",
+    "status": "阻塞",
+    "defect": "环境缺失，未执行"
+  }
+}

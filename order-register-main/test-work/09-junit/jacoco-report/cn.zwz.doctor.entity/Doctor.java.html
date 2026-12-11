@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Doctor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.doctor.entity</a> &gt; <span class="el_source">Doctor.java</span></div><h1>Doctor.java</h1><pre class="source lang-java linenums">package cn.zwz.doctor.entity;
+
+import cn.zwz.basics.baseClass.ZwzBaseEntity;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
+import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiModel;
+import lombok.Data;
+import org.hibernate.annotations.DynamicInsert;
+import org.hibernate.annotations.DynamicUpdate;
+import javax.persistence.Entity;
+import javax.persistence.Table;
+import javax.persistence.Transient;
+import java.math.BigDecimal;
+
+/**
+ * @author 郑为中
+ */
+<span class="nc bnc" id="L19" title="All 110 branches missed.">@Data</span>
+@Entity
+@DynamicInsert
+@DynamicUpdate
+@Table(name = &quot;a_doctor&quot;)
+@TableName(&quot;a_doctor&quot;)
+@ApiModel(value = &quot;医生&quot;)
+public class Doctor extends ZwzBaseEntity {
+
+    private static final long serialVersionUID = 1L;
+
+    @ApiModelProperty(value = &quot;医生姓名&quot;)
+<span class="nc" id="L31">    private String doctorName;</span>
+
+    @ApiModelProperty(value = &quot;医生年龄&quot;)
+<span class="nc" id="L34">    private Integer age; // BUG-016 修复：int 改为 Integer，年龄为空时不再导致参数绑定失败返回 400</span>
+
+    @ApiModelProperty(value = &quot;学历学位&quot;)
+<span class="nc" id="L37">    private String education;</span>
+
+    @ApiModelProperty(value = &quot;开始工作时间&quot;)
+<span class="nc" id="L40">    private String workDate;</span>
+
+    @ApiModelProperty(value = &quot;毕业学校&quot;)
+<span class="nc" id="L43">    private String university;</span>
+
+    @ApiModelProperty(value = &quot;职称&quot;)
+<span class="nc" id="L46">    private String postLevel;</span>
+
+    @ApiModelProperty(value = &quot;专业&quot;)
+<span class="nc" id="L49">    private String major;</span>
+
+    @ApiModelProperty(value = &quot;所属科室ID&quot;)
+<span class="nc" id="L52">    private String subjectId;</span>
+
+    @ApiModelProperty(value = &quot;所属科室&quot;)
+<span class="nc" id="L55">    private String subjectName;</span>
+
+    @ApiModelProperty(value = &quot;医生介绍&quot;)
+<span class="nc" id="L58">    private String about;</span>
+
+    @ApiModelProperty(value = &quot;医生照片&quot;)
+<span class="nc" id="L61">    private String photo;</span>
+
+    @ApiModelProperty(value = &quot;挂号费用&quot;)
+<span class="nc" id="L64">    private BigDecimal orderMoney;</span>
+
+    @Transient
+    @TableField(exist=false)
+    @ApiModelProperty(value = &quot;是否当日&quot;)
+<span class="nc" id="L69">    private String noeDate;</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

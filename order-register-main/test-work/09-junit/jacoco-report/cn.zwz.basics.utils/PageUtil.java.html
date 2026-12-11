@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PageUtil.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.utils</a> &gt; <span class="el_source">PageUtil.java</span></div><h1>PageUtil.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.utils;
+
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.data.utils.ZwzNullUtils;
+import com.baomidou.mybatisplus.core.metadata.OrderItem;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.swagger.annotations.ApiModelProperty;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * 封装的分页插件
+ * @author 郑为中
+ */
+<span class="nc" id="L21">public class PageUtil {</span>
+
+<span class="nc" id="L23">    private final static String[] NO_CAN_USE_WORDS = {&quot;drop&quot;,&quot;select&quot;,&quot;master&quot;,&quot;insert&quot;,&quot;truncate&quot;,&quot;declare&quot;,&quot;delete&quot;,&quot;sleep&quot;,&quot;update&quot;,&quot;alter&quot;};</span>
+
+    private static final String SORT_BY_ASC = &quot;asc&quot;;
+
+    private static final String SORT_BY_DESC = &quot;desc&quot;;
+
+    private static final String CAMEL_STEP_STR = &quot;_&quot;;
+
+    private static final String NULL_STR = &quot;&quot;;
+
+    @ApiModelProperty(value = &quot;JPA分页方法&quot;)
+    public static Pageable initPage(PageVo page){
+<span class="nc" id="L35">        Pageable able = null;</span>
+<span class="nc" id="L36">        int pageNumber = page.getPageNumber();</span>
+<span class="nc" id="L37">        int pageSize = page.getPageSize();</span>
+<span class="nc" id="L38">        String sort = page.getSort();</span>
+<span class="nc" id="L39">        String order = page.getOrder();</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        pageNumber = pageNumber &lt; 1 ? 1 : pageNumber;</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        pageSize = pageSize &lt; 1 ? 1 : pageSize;</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">        pageSize = pageSize &gt; 100 ? 100 : pageSize;</span>
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(sort)) {</span>
+<span class="nc bnc" id="L44" title="All 2 branches missed.">            Sort.Direction direction = ZwzNullUtils.isNull(order) ? Sort.Direction.DESC : Sort.Direction.valueOf(order.toUpperCase());</span>
+<span class="nc" id="L45">            Sort sortBy = Sort.by(direction, sort);</span>
+<span class="nc" id="L46">            able = PageRequest.of(pageNumber - 1, pageSize, sortBy);</span>
+<span class="nc" id="L47">        } else {</span>
+<span class="nc" id="L48">            able = PageRequest.of(pageNumber - 1, pageSize);</span>
+        }
+<span class="nc" id="L50">        return able;</span>
+    }
+
+    @ApiModelProperty(value = &quot;MybatisPlus分页方法&quot;)
+    public static Page initMpPage(PageVo page){
+<span class="nc" id="L55">        Page newPage = null;</span>
+<span class="nc" id="L56">        int pageNumber = page.getPageNumber();</span>
+<span class="nc" id="L57">        int pageSize = page.getPageSize();</span>
+<span class="nc" id="L58">        String sort = page.getSort();</span>
+<span class="nc" id="L59">        String order = page.getOrder();</span>
+<span class="nc" id="L60">        SQLInject(sort);</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        pageNumber = pageNumber &lt; 1 ? 1 : pageNumber;</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        pageSize = pageSize &lt; 1 ? 1 : pageSize;</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        pageSize = pageSize &gt; 100 ? 100 : pageSize;</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(sort)) {</span>
+<span class="nc" id="L65">            Boolean isAsc = false;</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">            if(ZwzNullUtils.isNull(order)) {</span>
+<span class="nc" id="L67">                isAsc = false;</span>
+            } else {
+<span class="nc bnc" id="L69" title="All 2 branches missed.">                if(Objects.equals(order.toLowerCase(),SORT_BY_DESC)){</span>
+<span class="nc" id="L70">                    isAsc = false;</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">                } else if(Objects.equals(order.toLowerCase(),SORT_BY_ASC)){</span>
+<span class="nc" id="L72">                    isAsc = true;</span>
+                }
+            }
+<span class="nc" id="L75">            newPage = new Page(pageNumber, pageSize);</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">            newPage.addOrder(isAsc ? OrderItem.asc(camel2Underline(sort)) : OrderItem.desc(camel2Underline(sort)));</span>
+<span class="nc" id="L77">        } else {</span>
+<span class="nc" id="L78">            newPage = new Page(pageNumber, pageSize);</span>
+        }
+<span class="nc" id="L80">        return newPage;</span>
+    }
+
+    @ApiModelProperty(value = &quot;自定义分页方法&quot;)
+    public static List listToPage(PageVo page, List list) {
+<span class="nc" id="L85">        int pageNumber = page.getPageNumber() - 1;</span>
+<span class="nc" id="L86">        int pageSize = page.getPageSize();</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        pageNumber = pageNumber &lt; 1 ? 1 : pageNumber;</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        pageSize = pageSize &lt; 1 ? 1 : pageSize;</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        pageSize = pageSize &gt; 100 ? 100 : pageSize;</span>
+<span class="nc" id="L90">        int startIndex = pageNumber * pageSize;</span>
+<span class="nc" id="L91">        int endIndex = pageNumber * pageSize + pageSize;</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">        if(startIndex &gt; list.size()){</span>
+<span class="nc" id="L93">            return new ArrayList();</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        } else if(endIndex &gt; list.size() - 1) {</span>
+<span class="nc" id="L95">            return list.subList(startIndex, list.size());</span>
+        } else {
+<span class="nc" id="L97">            return list.subList(startIndex, endIndex);</span>
+        }
+    }
+
+    @ApiModelProperty(value = &quot;防 Mybatis Plus 的 SQL 注入攻击&quot;)
+    public static void SQLInject(String sqlStr){
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if (ZwzNullUtils.isNull(sqlStr)) {</span>
+<span class="nc" id="L104">            return;</span>
+        }
+<span class="nc" id="L106">        sqlStr = sqlStr.toLowerCase();</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        for(int i = 0; i &lt; NO_CAN_USE_WORDS.length; i ++) {</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">            if (sqlStr.contains(NO_CAN_USE_WORDS[i])) {</span>
+<span class="nc" id="L109">                throw new ZwzException(sqlStr + &quot; 单词不合法&quot;);</span>
+            }
+        }
+<span class="nc" id="L112">    }</span>
+
+    @ApiModelProperty(value = &quot;驼峰转下划线&quot;)
+    public static String camel2Underline(String underlineContent) {
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        if (ZwzNullUtils.isNull(underlineContent)) {</span>
+<span class="nc" id="L117">            return NULL_STR;</span>
+        }
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        if(underlineContent.length() &lt; 2){</span>
+<span class="nc" id="L120">            return underlineContent.toLowerCase();</span>
+        }
+<span class="nc" id="L122">        StringBuffer camelUnderlineTempBuf = new StringBuffer();</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        for(int i = 1; i &lt; underlineContent.length(); i ++){</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">            camelUnderlineTempBuf.append(Character.isUpperCase(underlineContent.charAt(i)) ? CAMEL_STEP_STR + Character.toLowerCase(underlineContent.charAt(i)) : underlineContent.charAt(i));</span>
+        }
+<span class="nc" id="L126">        String ans = underlineContent.charAt(0) + camelUnderlineTempBuf.toString();</span>
+<span class="nc" id="L127">        return ans.toLowerCase();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

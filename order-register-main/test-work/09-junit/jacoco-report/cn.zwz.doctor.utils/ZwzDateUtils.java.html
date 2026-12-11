@@ -1,0 +1,683 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ZwzDateUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.doctor.utils</a> &gt; <span class="el_source">ZwzDateUtils.java</span></div><h1>ZwzDateUtils.java</h1><pre class="source lang-java linenums">package cn.zwz.doctor.utils;
+
+import cn.zwz.data.utils.ZwzNullUtils;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+<span class="nc" id="L9">public class ZwzDateUtils {</span>
+
+
+    /**
+     * 返回当月月份
+     * @return 2021-11
+     */
+    public static String getZwzNowMouth() {
+<span class="nc" id="L17">        Date date = new Date();</span>
+<span class="nc" id="L18">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L19">        int month = date.getMonth() + 1;</span>
+<span class="nc bnc" id="L20" title="All 2 branches missed.">        return year + &quot;-&quot; + (month &lt; 10 ? &quot;0&quot; + month : month);</span>
+    }
+
+    /**
+     * 返回上月月份
+     * @return 2021-10
+     */
+    public static String getZwzLastMouth() {
+<span class="nc" id="L28">        Date date = new Date();</span>
+<span class="nc" id="L29">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L30">        int month = date.getMonth() + 1;</span>
+<span class="nc bnc" id="L31" title="All 2 branches missed.">        if(month &gt; 1) {</span>
+<span class="nc" id="L32">            month --;</span>
+        } else {
+<span class="nc" id="L34">            month = 12;</span>
+<span class="nc" id="L35">            year --;</span>
+        }
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        return year + &quot;-&quot; + (month &lt; 10 ? &quot;0&quot; + month : month);</span>
+    }
+
+    /**
+     * 返回已过天数
+     */
+    public static int getZwzInTimeDaySize(String date) {
+<span class="nc bnc" id="L44" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(date)) {</span>
+<span class="nc" id="L45">            return -1;</span>
+        }
+<span class="nc" id="L47">        String[] split = date.split(&quot;-&quot;);</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">        if(split.length != 3) {</span>
+<span class="nc" id="L49">            return -2;</span>
+        }
+        try {
+<span class="nc" id="L52">            int i = Integer.parseInt(split[2]);</span>
+<span class="nc" id="L53">            return i;</span>
+<span class="nc" id="L54">        }catch (Exception e) {</span>
+<span class="nc" id="L55">            return -3;</span>
+        }
+    }
+
+    /**
+     * 生成档案日期流水号
+     * @return
+     */
+    public static String makeArchivesSerialNumber(long size){
+<span class="nc" id="L64">        Date date = new Date();</span>
+<span class="nc" id="L65">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L66">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L67">        int date1 = date.getDate();</span>
+<span class="nc bnc" id="L68" title="All 4 branches missed.">        return year + &quot;&quot; + (month &lt; 10 ? &quot;0&quot; + month : month) + (date1 &lt; 10 ? &quot;0&quot; + date1 : date1) + String.format(&quot;%03d&quot;, size + 1);</span>
+    }
+
+    public static String miaoToStr(int miao){
+<span class="nc" id="L72">        int hour = miao / 3600;</span>
+<span class="nc" id="L73">        int minu = (miao % 3600) / 60;</span>
+<span class="nc" id="L74">        miao %= 60;</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if(hour &gt; 0){</span>
+<span class="nc" id="L76">            return hour + &quot;时&quot; + minu + &quot;分&quot; + miao + &quot;秒&quot;;</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        }if(minu &gt; 0){</span>
+<span class="nc" id="L78">            return minu + &quot;分&quot; + miao + &quot;秒&quot;;</span>
+        }
+<span class="nc" id="L80">        return miao + &quot;秒&quot;;</span>
+    }
+
+    /**
+     * 根据距离零点的时间戳,计算具体时间
+     * @param time
+     * @return
+     */
+    public static String getTimeBySJC(Integer time){
+<span class="nc" id="L89">        int hour = time / 3600;</span>
+<span class="nc" id="L90">        int minu = (time % 3600) / 60;</span>
+<span class="nc" id="L91">        int miao = (time % 60);</span>
+<span class="nc bnc" id="L92" title="All 4 branches missed.">        return hour + &quot;:&quot; + (minu &lt; 10 ? &quot;0&quot; + minu : minu) + &quot;:&quot; + (miao &lt; 10 ? &quot;0&quot; + miao : miao);</span>
+    }
+
+    /**
+     * 获取一个月有几天
+     * @param year
+     * @param mouth
+     * @return
+     */
+    public static int getDaysByMouth(String year,String mouth){
+<span class="nc" id="L102">        int y = Integer.parseInt(year);</span>
+<span class="nc" id="L103">        int m = Integer.parseInt(mouth);</span>
+<span class="nc bnc" id="L104" title="All 14 branches missed.">        if(m == 1 || m == 3 || m == 5 || m == 7 || m == 8 || m == 10 || m == 12 ){</span>
+<span class="nc" id="L105">            return 31;</span>
+<span class="nc bnc" id="L106" title="All 8 branches missed.">        }else if(m == 4 || m == 6 || m == 9 || m == 11 ){</span>
+<span class="nc" id="L107">            return 30;</span>
+        }
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if(isRunNian(y)){</span>
+<span class="nc" id="L110">            return 29;</span>
+        }
+<span class="nc" id="L112">        return 28;</span>
+    }
+
+    public static int getDaysByMouth(){
+<span class="nc" id="L116">        Date date = new Date();</span>
+<span class="nc" id="L117">        int y = date.getYear() + 1900;</span>
+<span class="nc" id="L118">        int m = date.getMonth() + 1;</span>
+<span class="nc bnc" id="L119" title="All 14 branches missed.">        if(m == 1 || m == 3 || m == 5 || m == 7 || m == 8 || m == 10 || m == 12 ){</span>
+<span class="nc" id="L120">            return 31;</span>
+<span class="nc bnc" id="L121" title="All 8 branches missed.">        }else if(m == 4 || m == 6 || m == 9 || m == 11 ){</span>
+<span class="nc" id="L122">            return 30;</span>
+        }
+<span class="nc bnc" id="L124" title="All 2 branches missed.">        if(isRunNian(y)){</span>
+<span class="nc" id="L125">            return 29;</span>
+        }
+<span class="nc" id="L127">        return 28;</span>
+    }
+
+    public static int getDaysByLastMouth(){
+<span class="nc" id="L131">        Date date = new Date();</span>
+<span class="nc" id="L132">        int y = date.getYear() + 1900;</span>
+<span class="nc" id="L133">        int m = date.getMonth();</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        if(m == 0) {</span>
+<span class="nc" id="L135">            m = 12;</span>
+<span class="nc" id="L136">            y --;</span>
+        }
+<span class="nc bnc" id="L138" title="All 14 branches missed.">        if(m == 1 || m == 3 || m == 5 || m == 7 || m == 8 || m == 10 || m == 12 ){</span>
+<span class="nc" id="L139">            return 31;</span>
+<span class="nc bnc" id="L140" title="All 8 branches missed.">        }else if(m == 4 || m == 6 || m == 9 || m == 11 ){</span>
+<span class="nc" id="L141">            return 30;</span>
+        }
+<span class="nc bnc" id="L143" title="All 2 branches missed.">        if(isRunNian(y)){</span>
+<span class="nc" id="L144">            return 29;</span>
+        }
+<span class="nc" id="L146">        return 28;</span>
+    }
+
+    /**
+     * 获取指定日期的星期
+     * int nowStar = getNowStar(&quot;2021-1-1&quot;);
+     * @param date
+     * @return
+     */
+    public static int getNowStar(String date) {
+        try{
+<span class="nc" id="L157">            SimpleDateFormat simFormat = new SimpleDateFormat(&quot;yyyy-M-d&quot;);</span>
+<span class="nc" id="L158">            Date date1 = simFormat.parse(date);</span>
+<span class="nc" id="L159">            Calendar cal = Calendar.getInstance();</span>
+<span class="nc" id="L160">            cal.setTime(date1);</span>
+<span class="nc" id="L161">            int w = cal.get(Calendar.DAY_OF_WEEK) - 1;</span>
+<span class="nc bnc" id="L162" title="All 2 branches missed.">            if (w &lt; 0)  {</span>
+<span class="nc" id="L163">                w = 0;</span>
+            }
+<span class="nc" id="L165">            return w;</span>
+<span class="nc" id="L166">        }catch (Exception e){</span>
+<span class="nc" id="L167">            System.out.println(&quot;日期格式错误&quot;);</span>
+<span class="nc" id="L168">            return -1;</span>
+        }
+    }
+
+    public static String getNowDate(){
+<span class="nc" id="L173">        Date date = new Date();</span>
+<span class="nc" id="L174">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L175">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L176">        int date1 = date.getDate();</span>
+<span class="nc" id="L177">        return year + &quot;-&quot; + month + &quot;-&quot; + date1;</span>
+    }
+
+    public static String getCompleteNowDate(){
+<span class="nc" id="L181">        Date date = new Date();</span>
+<span class="nc" id="L182">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L183">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L184">        int date1 = date.getDate();</span>
+<span class="nc bnc" id="L185" title="All 4 branches missed.">        return year + &quot;-&quot; + (month &lt; 10 ? &quot;0&quot; + month : month) + &quot;-&quot; + (date1 &lt; 10 ? &quot;0&quot; + date1 : date1);</span>
+    }
+
+    public static String getCompleteNowDate1(){
+<span class="nc" id="L189">        Date date = new Date();</span>
+<span class="nc" id="L190">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L191">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L192">        int date1 = date.getDate();</span>
+<span class="nc" id="L193">        int hours = date.getHours();</span>
+<span class="nc" id="L194">        String s = UUID.randomUUID().toString();</span>
+<span class="nc" id="L195">        s = s.substring(s.length() - 4,s.length());</span>
+<span class="nc bnc" id="L196" title="All 6 branches missed.">        return &quot;&quot; + year + (month &lt; 10 ? &quot;0&quot; + month : month) + (date1 &lt; 10 ? &quot;0&quot; + date1 : date1) + (hours &lt; 10 ? &quot;0&quot; + hours : hours) + s;</span>
+    }
+
+    public static String getCompleteNowDate2(){
+<span class="nc" id="L200">        Date date = new Date();</span>
+<span class="nc" id="L201">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L202">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L203">        int date1 = date.getDate();</span>
+<span class="nc" id="L204">        int hours = date.getHours();</span>
+<span class="nc" id="L205">        String s = UUID.randomUUID().toString();</span>
+<span class="nc" id="L206">        s = s.substring(s.length() - 3,s.length());</span>
+<span class="nc bnc" id="L207" title="All 6 branches missed.">        return &quot;&quot; + year + (month &lt; 10 ? &quot;0&quot; + month : month) + (date1 &lt; 10 ? &quot;0&quot; + date1 : date1) + (hours &lt; 10 ? &quot;0&quot; + hours : hours) + s + &quot;A&quot;;</span>
+    }
+
+
+    public static String getCompleteNextDate(){
+<span class="nc" id="L212">        Date date = new Date(System.currentTimeMillis() + 86400000);</span>
+<span class="nc" id="L213">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L214">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L215">        int date1 = date.getDate();</span>
+<span class="nc bnc" id="L216" title="All 4 branches missed.">        return year + &quot;-&quot; + (month &lt; 10 ? &quot;0&quot; + month : month) + &quot;-&quot; + (date1 &lt; 10 ? &quot;0&quot; + date1 : date1);</span>
+    }
+
+
+    /**
+     * 传入年月,求计算打卡日期到几号
+     * @return
+     */
+    public static int getNowOnlyDate(String aYear,String aMouth){
+<span class="nc" id="L225">        Date date = new Date();</span>
+<span class="nc" id="L226">        int aaYear = Integer.parseInt(aYear);</span>
+<span class="nc" id="L227">        int aaMouth = Integer.parseInt(aMouth);</span>
+<span class="nc" id="L228">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L229">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L230">        int date1 = date.getDate();</span>
+<span class="nc bnc" id="L231" title="All 6 branches missed.">        if(aaYear &lt; year || ( aaYear == year &amp;&amp; aaMouth &lt; month)){</span>
+<span class="nc" id="L232">            return getDaysByMouth(aYear,aMouth);</span>
+        }
+<span class="nc" id="L234">        return date1;</span>
+    }
+
+    public static String getNowMouth(){
+<span class="nc" id="L238">        Date date = new Date();</span>
+<span class="nc" id="L239">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L240">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L241">        return year + &quot;-&quot; + month;</span>
+    }
+
+    public static String getNowOnlyMouth(){
+<span class="nc" id="L245">        Date date = new Date();</span>
+<span class="nc" id="L246">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L247">        return &quot;&quot; + month;</span>
+    }
+
+    public static String getNowYear(){
+<span class="nc" id="L251">        Date date = new Date();</span>
+<span class="nc" id="L252">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L253">        return year + &quot;&quot;;</span>
+    }
+
+    public static String getNowTime(){
+<span class="nc" id="L257">        Date date = new Date();</span>
+<span class="nc" id="L258">        int hour = date.getHours();</span>
+<span class="nc" id="L259">        int minutes = date.getMinutes();</span>
+<span class="nc" id="L260">        int seconds = date.getSeconds();</span>
+<span class="nc" id="L261">        return hour + &quot;时&quot; + minutes + &quot;分&quot; + seconds + &quot;秒&quot;;</span>
+    }
+
+    public static String getNextYearDate(String date){
+<span class="nc" id="L265">        String[] split = date.split(&quot;-&quot;);</span>
+<span class="nc" id="L266">        int year = Integer.parseInt(split[0]) + 1;</span>
+<span class="nc" id="L267">        return year + &quot;-&quot; + split[1] + &quot;-&quot; + split[2];</span>
+    }
+
+    public static boolean isRunNian(int year){
+<span class="nc bnc" id="L271" title="All 6 branches missed.">        if(year % 4 == 0 &amp;&amp; year % 100 != 0 || year % 400 == 0)</span>
+<span class="nc" id="L272">            return true;</span>
+<span class="nc" id="L273">        return false;</span>
+    }
+    public static boolean isRunNian(String yearStr){
+<span class="nc" id="L276">        int year = Integer.parseInt(yearStr);</span>
+<span class="nc bnc" id="L277" title="All 6 branches missed.">        if(year % 4 == 0 &amp;&amp; year % 100 != 0 || year % 400 == 0)</span>
+<span class="nc" id="L278">            return true;</span>
+<span class="nc" id="L279">        return false;</span>
+    }
+
+    public static String getBirthday(String idcard){
+<span class="nc bnc" id="L283" title="All 6 branches missed.">        if(idcard == null || ZwzNullUtils.isNull(idcard) || idcard.length() &lt; 17)</span>
+<span class="nc" id="L284">            return null;</span>
+<span class="nc" id="L285">        return idcard.substring(6,10) + &quot;-&quot; + idcard.substring(10,12) + &quot;-&quot; + idcard.substring(12,14);</span>
+    }
+
+    public static int dateDiff(String startDate,String endDate)
+    {
+        // int year1, int month1, int day1, int year2, int month2, int day2
+<span class="nc" id="L291">        String[] start = startDate.split(&quot;-&quot;);</span>
+<span class="nc" id="L292">        String[] end = endDate.split(&quot;-&quot;);</span>
+
+<span class="nc" id="L294">        int year1 = Integer.parseInt(start[0]);</span>
+<span class="nc" id="L295">        int month1 = Integer.parseInt(start[1]);</span>
+<span class="nc" id="L296">        int day1 = Integer.parseInt(start[2]);</span>
+
+<span class="nc" id="L298">        int year2 = Integer.parseInt(end[0]);</span>
+<span class="nc" id="L299">        int month2 = Integer.parseInt(end[1]);</span>
+<span class="nc" id="L300">        int day2 = Integer.parseInt(end[2]);</span>
+
+        int y2, m2, d2, y1, m1, d1;
+<span class="nc" id="L303">        m1 = (month1 + 9) % 12;</span>
+<span class="nc" id="L304">        y1 = year1 - m1 / 10;</span>
+<span class="nc" id="L305">        d1 = 365 * y1 + y1 / 4 - y1 / 100 + y1 / 400 + (m1 * 306 + 5) / 10 + (day1 - 1);</span>
+
+<span class="nc" id="L307">        m2 = (month2 + 9) % 12;</span>
+<span class="nc" id="L308">        y2 = year2 - m2 / 10;</span>
+<span class="nc" id="L309">        d2 = 365 * y2 + y2 / 4 - y2 / 100 + y2 / 400 + (m2 * 306 + 5) / 10 + (day2 - 1);</span>
+<span class="nc" id="L310">        return (d2 - d1);</span>
+    }
+
+    public static int dateDiff(String startDate)
+    {
+        // int year1, int month1, int day1, int year2, int month2, int day2
+<span class="nc" id="L316">        String[] end = startDate.split(&quot;-&quot;);</span>
+<span class="nc" id="L317">        String[] start = getNowDate().split(&quot;-&quot;);</span>
+
+<span class="nc" id="L319">        int year1 = Integer.parseInt(start[0]);</span>
+<span class="nc" id="L320">        int month1 = Integer.parseInt(start[1]);</span>
+<span class="nc" id="L321">        int day1 = Integer.parseInt(start[2]);</span>
+
+<span class="nc" id="L323">        int year2 = Integer.parseInt(end[0]);</span>
+<span class="nc" id="L324">        int month2 = Integer.parseInt(end[1]);</span>
+<span class="nc" id="L325">        int day2 = Integer.parseInt(end[2]);</span>
+
+        int y2, m2, d2, y1, m1, d1;
+<span class="nc" id="L328">        m1 = (month1 + 9) % 12;</span>
+<span class="nc" id="L329">        y1 = year1 - m1 / 10;</span>
+<span class="nc" id="L330">        d1 = 365 * y1 + y1 / 4 - y1 / 100 + y1 / 400 + (m1 * 306 + 5) / 10 + (day1 - 1);</span>
+
+<span class="nc" id="L332">        m2 = (month2 + 9) % 12;</span>
+<span class="nc" id="L333">        y2 = year2 - m2 / 10;</span>
+<span class="nc" id="L334">        d2 = 365 * y2 + y2 / 4 - y2 / 100 + y2 / 400 + (m2 * 306 + 5) / 10 + (day2 - 1);</span>
+<span class="nc" id="L335">        return (d2 - d1);</span>
+    }
+
+
+    /*
+     * 将时间转换为时间戳
+     */
+    public static String dateToStamp(String s){
+<span class="nc" id="L343">        SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-M-d HH:mm:ss&quot;);</span>
+<span class="nc" id="L344">        String res = &quot;&quot;;</span>
+<span class="nc bnc" id="L345" title="All 2 branches missed.">        if (!&quot;&quot;.equals(s)) {</span>
+            try {
+<span class="nc" id="L347">                res = String.valueOf(sdf.parse(s).getTime()/1000);</span>
+<span class="nc" id="L348">            } catch (Exception e) {</span>
+<span class="nc" id="L349">                System.out.println(&quot;传入了null值&quot;);</span>
+<span class="nc" id="L350">            }</span>
+        }else {
+<span class="nc" id="L352">            long time = System.currentTimeMillis();</span>
+<span class="nc" id="L353">            res = String.valueOf(time/1000);</span>
+        }
+
+<span class="nc" id="L356">        return res;</span>
+    }
+
+    /*
+     * 将时间转换为时间戳
+     */
+    public static String dateToStamp0(String s){
+<span class="nc" id="L363">        s += &quot; 00:00:00&quot;;</span>
+<span class="nc" id="L364">        SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-M-d HH:mm:ss&quot;);</span>
+<span class="nc" id="L365">        String res = &quot;&quot;;</span>
+<span class="nc bnc" id="L366" title="All 2 branches missed.">        if (!&quot;&quot;.equals(s)) {</span>
+            try {
+<span class="nc" id="L368">                res = String.valueOf(sdf.parse(s).getTime()/1000);</span>
+<span class="nc" id="L369">            } catch (Exception e) {</span>
+<span class="nc" id="L370">                System.out.println(&quot;传入了null值&quot;);</span>
+<span class="nc" id="L371">            }</span>
+        }else {
+<span class="nc" id="L373">            long time = System.currentTimeMillis();</span>
+<span class="nc" id="L374">            res = String.valueOf(time/1000);</span>
+        }
+
+<span class="nc" id="L377">        return res;</span>
+    }
+
+    public static List&lt;Long&gt; getMouthStamp0(String mouth){
+<span class="nc" id="L381">        String start = mouth + &quot;-01 00:00:00&quot;;</span>
+<span class="nc" id="L382">        String[] split = mouth.split(&quot;-&quot;);</span>
+<span class="nc" id="L383">        int daysByMouth = getDaysByMouth(split[0], split[1]);</span>
+<span class="nc" id="L384">        String end = mouth + &quot;-&quot; + daysByMouth + &quot; 00:00:00&quot;;</span>
+<span class="nc" id="L385">        SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+<span class="nc" id="L386">        long res1 = 0l;</span>
+<span class="nc" id="L387">        long res2 = 0l;</span>
+<span class="nc" id="L388">        List&lt;Long&gt; ansList = new ArrayList&lt;&gt;();</span>
+        try {
+<span class="nc" id="L390">            res1 = sdf.parse(start).getTime()/1000;</span>
+<span class="nc" id="L391">            res2 = sdf.parse(end).getTime()/1000;</span>
+<span class="nc" id="L392">        } catch (Exception e) {</span>
+<span class="nc" id="L393">            System.out.println(&quot;传入了null值&quot;);</span>
+<span class="nc" id="L394">        }</span>
+<span class="nc" id="L395">        ansList.add(res1);</span>
+<span class="nc" id="L396">        ansList.add(res2);</span>
+<span class="nc" id="L397">        return ansList;</span>
+    }
+
+    /*
+     * 将时间转换为时间戳
+     */
+    public static long dateToStamp2(String s){
+<span class="nc bnc" id="L404" title="All 2 branches missed.">        if(s.endsWith(&quot;.0&quot;)) {</span>
+            try{
+<span class="nc" id="L406">                String[] split = s.split(&quot;.0&quot;);</span>
+<span class="nc" id="L407">                s = split[0];</span>
+<span class="nc" id="L408">            }catch (Exception e) {}</span>
+        }
+<span class="nc" id="L410">        SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-M-d HH:mm:ss&quot;);</span>
+<span class="nc" id="L411">        long res = 0;</span>
+<span class="nc bnc" id="L412" title="All 2 branches missed.">        if (!&quot;&quot;.equals(s)) {</span>
+            try {
+<span class="nc" id="L414">                res = sdf.parse(s).getTime();</span>
+<span class="nc" id="L415">            } catch (Exception e) {</span>
+<span class="nc" id="L416">                System.out.println(&quot;传入了null值&quot;);</span>
+<span class="nc" id="L417">            }</span>
+        }else {
+<span class="nc" id="L419">            long time = System.currentTimeMillis();</span>
+<span class="nc" id="L420">            res = time;</span>
+        }
+<span class="nc" id="L422">        return res;</span>
+    }
+
+    /*
+     * 将时间转换为时间戳
+     */
+    public static String dateToStamp00(String s){
+<span class="nc" id="L429">        s += &quot; 00:00:00&quot;;</span>
+<span class="nc" id="L430">        SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+<span class="nc" id="L431">        String res = &quot;&quot;;</span>
+<span class="nc bnc" id="L432" title="All 2 branches missed.">        if (!&quot;&quot;.equals(s)) {</span>
+            try {
+<span class="nc" id="L434">                res = String.valueOf(sdf.parse(s).getTime()/1000);</span>
+<span class="nc" id="L435">            } catch (Exception e) {</span>
+<span class="nc" id="L436">                System.out.println(&quot;传入了null值&quot;);</span>
+<span class="nc" id="L437">            }</span>
+        }else {
+<span class="nc" id="L439">            long time = System.currentTimeMillis();</span>
+<span class="nc" id="L440">            res = String.valueOf(time/1000);</span>
+        }
+<span class="nc" id="L442">        return res;</span>
+    }
+
+    public static long dateToStampLong(String s){
+<span class="nc" id="L446">        s += &quot; 00:00:00&quot;;</span>
+<span class="nc" id="L447">        SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+<span class="nc" id="L448">        long res = 0;</span>
+<span class="nc bnc" id="L449" title="All 2 branches missed.">        if (!&quot;&quot;.equals(s)) {</span>
+            try {
+<span class="nc" id="L451">                res = sdf.parse(s).getTime()/1000;</span>
+<span class="nc" id="L452">            } catch (Exception e) {</span>
+<span class="nc" id="L453">                System.out.println(&quot;传入了null值&quot;);</span>
+<span class="nc" id="L454">            }</span>
+        }else {
+<span class="nc" id="L456">            long time = System.currentTimeMillis();</span>
+<span class="nc" id="L457">            res = time/1000;</span>
+        }
+<span class="nc" id="L459">        return res;</span>
+    }
+
+    /**
+     * 获取当前时间戳
+     * @return
+     */
+    public static long getZwzNowCuo() {
+<span class="nc" id="L467">        return System.currentTimeMillis() / 1000;</span>
+    }
+
+    /**
+     * 获取当前完整日期时间
+     * @return
+     */
+    public static String getZwzNowTime() {
+<span class="nc" id="L475">        Date date = new Date();</span>
+<span class="nc" id="L476">        int hour = date.getHours();</span>
+<span class="nc" id="L477">        int minutes = date.getMinutes();</span>
+<span class="nc" id="L478">        int seconds = date.getSeconds();</span>
+<span class="nc" id="L479">        int year = date.getYear() + 1900;</span>
+<span class="nc" id="L480">        int month = date.getMonth() + 1;</span>
+<span class="nc" id="L481">        int date1 = date.getDate();</span>
+<span class="nc bnc" id="L482" title="All 4 branches missed.">        return &quot;&quot; + year + &quot;-&quot; + (month &lt; 10 ? &quot;0&quot; + month : month) + &quot;-&quot; + (date1 &lt; 10 ? &quot;0&quot; + date1 : date1)</span>
+<span class="nc bnc" id="L483" title="All 4 branches missed.">                + &quot; &quot; + hour + &quot;:&quot; + (minutes &lt; 10 ? &quot;0&quot; + minutes : minutes) + &quot;:&quot; + (seconds &lt; 10 ? &quot;0&quot; + seconds : seconds);</span>
+    }
+
+    /**
+     * 查询当日零点时间戳
+     * @return
+     */
+    public static long zwzDateToCuo(String s){
+<span class="nc" id="L491">        s += &quot; 00:00:00&quot;;</span>
+<span class="nc" id="L492">        SimpleDateFormat sdf = new SimpleDateFormat(&quot;yyyy-MM-dd HH:mm:ss&quot;);</span>
+        try {
+<span class="nc" id="L494">            return sdf.parse(s).getTime()/1000;</span>
+<span class="nc" id="L495">        } catch (Exception e) {</span>
+<span class="nc" id="L496">            return System.currentTimeMillis()/1000;</span>
+        }
+    }
+
+
+    /*
+     * 将时间戳转换为时间
+     */
+    public static String stampToDate(int time){
+<span class="nc" id="L505">        SimpleDateFormat format = new SimpleDateFormat(&quot;yyyy-M-d HH:mm:ss&quot;);</span>
+<span class="nc" id="L506">        String times = format.format(new Date(time * 1000L));</span>
+<span class="nc" id="L507">        return times;</span>
+    }
+
+    public static String stampToOnlyDate(String timeStr){
+<span class="nc" id="L511">        int time = Integer.parseInt(timeStr);</span>
+<span class="nc" id="L512">        SimpleDateFormat format = new SimpleDateFormat(&quot;yyyy-M-d&quot;);</span>
+<span class="nc" id="L513">        String times = format.format(new Date(time * 1000L));</span>
+<span class="nc" id="L514">        return times;</span>
+    }
+
+    public static String stampToOnlyDate0(long timeStr){
+<span class="nc" id="L518">        SimpleDateFormat format = new SimpleDateFormat(&quot;yyyy-MM-dd&quot;);</span>
+<span class="nc" id="L519">        String times = format.format(new Date(timeStr * 1000L));</span>
+<span class="nc" id="L520">        return times;</span>
+    }
+
+    public static String starToChinese(int star){
+<span class="nc bnc" id="L524" title="All 2 branches missed.">        if(star == 0) {</span>
+<span class="nc" id="L525">            return &quot;星期日&quot;;</span>
+        }
+<span class="nc bnc" id="L527" title="All 2 branches missed.">        if(star == 1) {</span>
+<span class="nc" id="L528">            return &quot;星期一&quot;;</span>
+        }
+<span class="nc bnc" id="L530" title="All 2 branches missed.">        if(star == 2) {</span>
+<span class="nc" id="L531">            return &quot;星期二&quot;;</span>
+        }
+<span class="nc bnc" id="L533" title="All 2 branches missed.">        if(star == 3) {</span>
+<span class="nc" id="L534">            return &quot;星期三&quot;;</span>
+        }
+<span class="nc bnc" id="L536" title="All 2 branches missed.">        if(star == 4) {</span>
+<span class="nc" id="L537">            return &quot;星期四&quot;;</span>
+        }
+<span class="nc bnc" id="L539" title="All 2 branches missed.">        if(star == 5) {</span>
+<span class="nc" id="L540">            return &quot;星期五&quot;;</span>
+        }
+<span class="nc" id="L542">        return &quot;星期六&quot;;</span>
+    }
+
+    public static String getNowChineseStar(){
+<span class="nc" id="L546">        String[] weekDays = {&quot;星期日&quot;, &quot;星期一&quot;, &quot;星期二&quot;, &quot;星期三&quot;, &quot;星期四&quot;, &quot;星期五&quot;, &quot;星期六&quot;};</span>
+<span class="nc" id="L547">        Calendar calendar=Calendar.getInstance();</span>
+<span class="nc" id="L548">        return weekDays[calendar.get(Calendar.DAY_OF_WEEK)-1];</span>
+    }
+
+    public static String getNowChineseStar(String dateStr) {
+<span class="nc" id="L552">        SimpleDateFormat sdf=new SimpleDateFormat(&quot;yyyy-MM-dd&quot;);//设置时间格式</span>
+<span class="nc" id="L553">        Calendar cal = Calendar.getInstance();</span>
+<span class="nc" id="L554">        Date time= null;</span>
+        try {
+<span class="nc" id="L556">            time = sdf.parse(dateStr);</span>
+<span class="nc" id="L557">        } catch (ParseException e) {</span>
+<span class="nc" id="L558">            e.printStackTrace();</span>
+<span class="nc" id="L559">        }</span>
+<span class="nc" id="L560">        cal.setTime(time);</span>
+<span class="nc" id="L561">        String[] weekDays = {&quot;星期日&quot;, &quot;星期一&quot;, &quot;星期二&quot;, &quot;星期三&quot;, &quot;星期四&quot;, &quot;星期五&quot;, &quot;星期六&quot;};</span>
+<span class="nc" id="L562">        return weekDays[cal.get(Calendar.DAY_OF_WEEK)-1];</span>
+    }
+
+    public static String getNowNumberStar(String dateStr) {
+<span class="nc" id="L566">        SimpleDateFormat sdf=new SimpleDateFormat(&quot;yyyy-MM-dd&quot;);//设置时间格式</span>
+<span class="nc" id="L567">        Calendar cal = Calendar.getInstance();</span>
+<span class="nc" id="L568">        Date time= null;</span>
+        try {
+<span class="nc" id="L570">            time = sdf.parse(dateStr);</span>
+<span class="nc" id="L571">        } catch (ParseException e) {</span>
+<span class="nc" id="L572">            e.printStackTrace();</span>
+<span class="nc" id="L573">        }</span>
+<span class="nc" id="L574">        cal.setTime(time);</span>
+<span class="nc" id="L575">        String[] weekDays = {&quot;星期日&quot;, &quot;星期一&quot;, &quot;星期二&quot;, &quot;星期三&quot;, &quot;星期四&quot;, &quot;星期五&quot;, &quot;星期六&quot;};</span>
+<span class="nc" id="L576">        return weekDays[cal.get(Calendar.DAY_OF_WEEK)-1];</span>
+    }
+
+    /**
+     * 返回当日周一0点的时间戳
+     * @return
+     */
+    public static long getStar1Cuo() {
+<span class="nc" id="L584">        String date = getCompleteNowDate();</span>
+<span class="nc" id="L585">        SimpleDateFormat sdf=new SimpleDateFormat(&quot;yyyy-MM-dd&quot;);//设置时间格式</span>
+<span class="nc" id="L586">        Calendar cal = Calendar.getInstance();</span>
+<span class="nc" id="L587">        Date time= null;</span>
+        try {
+<span class="nc" id="L589">            time = sdf.parse(date);</span>
+<span class="nc" id="L590">        } catch (ParseException e) {</span>
+<span class="nc" id="L591">            e.printStackTrace();</span>
+<span class="nc" id="L592">        }</span>
+<span class="nc" id="L593">        cal.setTime(time);</span>
+<span class="nc" id="L594">        String[] weekDays = {&quot;星期日&quot;, &quot;星期一&quot;, &quot;星期二&quot;, &quot;星期三&quot;, &quot;星期四&quot;, &quot;星期五&quot;, &quot;星期六&quot;};</span>
+<span class="nc" id="L595">        long l = dateToStampLong(date);</span>
+<span class="nc" id="L596">        int i = cal.get(Calendar.DAY_OF_WEEK);</span>
+<span class="nc bnc" id="L597" title="All 2 branches missed.">        if(i == 1) {</span>
+<span class="nc" id="L598">            l -= 7 * 86400;</span>
+        }else {
+<span class="nc" id="L600">            l-= (i - 2) * 86400;</span>
+        }
+<span class="nc" id="L602">        return l;</span>
+    }
+
+
+    /**
+     * 根据上下班时间戳 获取班次
+     * @return
+     */
+    public static String getBanCiByCuo(int shangBan, int xiaBan) {
+<span class="nc" id="L611">        int sHour = shangBan / 3600;</span>
+<span class="nc" id="L612">        int sMin = shangBan % 3600 / 60;</span>
+<span class="nc" id="L613">        int sMiao = shangBan % 60;</span>
+<span class="nc" id="L614">        int eHour = xiaBan / 3600;</span>
+<span class="nc" id="L615">        int eMin = xiaBan % 3600 / 60;</span>
+<span class="nc" id="L616">        int eMiao = xiaBan % 60;</span>
+<span class="nc" id="L617">        String sStr = &quot;早&quot; + sHour;</span>
+<span class="nc" id="L618">        String eStr = &quot;晚&quot; + eHour;</span>
+<span class="nc bnc" id="L619" title="All 2 branches missed.">        if(sMin != 0) {</span>
+<span class="nc" id="L620">            sStr += &quot;点&quot; + sMin;</span>
+        }
+<span class="nc bnc" id="L622" title="All 2 branches missed.">        if(sMiao != 0) {</span>
+<span class="nc" id="L623">            sStr += &quot;分&quot; + sMiao + &quot;秒&quot;;</span>
+        }
+<span class="nc bnc" id="L625" title="All 2 branches missed.">        if(eMin != 0) {</span>
+<span class="nc" id="L626">            eStr += &quot;点&quot; + eMin;</span>
+        }
+<span class="nc bnc" id="L628" title="All 2 branches missed.">        if(eMiao != 0) {</span>
+<span class="nc" id="L629">            eStr += &quot;分&quot; + eMiao + &quot;秒&quot;;</span>
+        }
+<span class="nc" id="L631">        return sStr + eStr;</span>
+    }
+
+    /**
+     * 根据时间戳获取时间
+     * @return
+     */
+    public static String getChineseTimeByCuo(int startTime,int endTime) {
+<span class="nc" id="L639">        int sHour = startTime / 3600;</span>
+<span class="nc" id="L640">        int sMin = startTime % 3600 / 60;</span>
+<span class="nc" id="L641">        int sMiao = startTime % 60;</span>
+<span class="nc" id="L642">        int eHour = endTime / 3600;</span>
+<span class="nc" id="L643">        int eMin = endTime % 3600 / 60;</span>
+<span class="nc" id="L644">        int eMiao = endTime % 60;</span>
+<span class="nc" id="L645">        String sStr = &quot;&quot; + sHour + &quot;点&quot;;</span>
+<span class="nc" id="L646">        String eStr = &quot;-&quot; + eHour + &quot;点&quot;;</span>
+<span class="nc bnc" id="L647" title="All 2 branches missed.">        if(sMin != 0) {</span>
+<span class="nc" id="L648">            sStr += &quot;&quot; + sMin;</span>
+        }
+<span class="nc bnc" id="L650" title="All 2 branches missed.">        if(sMiao != 0) {</span>
+<span class="nc" id="L651">            sStr += &quot;分&quot; + sMiao + &quot;秒&quot;;</span>
+        }
+<span class="nc bnc" id="L653" title="All 2 branches missed.">        if(eMin != 0) {</span>
+<span class="nc" id="L654">            eStr += &quot;&quot; + eMin;</span>
+        }
+<span class="nc bnc" id="L656" title="All 2 branches missed.">        if(eMiao != 0) {</span>
+<span class="nc" id="L657">            eStr += &quot;分&quot; + eMiao + &quot;秒&quot;;</span>
+        }
+<span class="nc" id="L659">        return sStr + eStr;</span>
+    }
+
+    /**
+     * 根据秒计算时间长度
+     * @return 中文
+     */
+    public static String getTimeLengthByMiao(int miao) {
+<span class="nc" id="L667">        int sHour = miao / 3600;</span>
+<span class="nc" id="L668">        int sMin = miao % 3600 / 60;</span>
+<span class="nc" id="L669">        int sMiao = miao % 60;</span>
+<span class="nc" id="L670">        String sStr = &quot;&quot;;</span>
+<span class="nc bnc" id="L671" title="All 2 branches missed.">        if(sHour != 0) {</span>
+<span class="nc" id="L672">            sStr = sHour + &quot;时&quot;;</span>
+        }
+<span class="nc bnc" id="L674" title="All 2 branches missed.">        if(sMin != 0) {</span>
+<span class="nc" id="L675">            sStr += sMin + &quot;分&quot;;</span>
+        }
+<span class="nc bnc" id="L677" title="All 2 branches missed.">        if(sMiao != 0) {</span>
+<span class="nc" id="L678">            sStr += sMiao + &quot;秒&quot;;</span>
+        }
+<span class="nc" id="L680">        return sStr;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

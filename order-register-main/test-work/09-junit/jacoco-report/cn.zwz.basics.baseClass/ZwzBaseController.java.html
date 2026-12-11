@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ZwzBaseController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.baseClass</a> &gt; <span class="el_source">ZwzBaseController.java</span></div><h1>ZwzBaseController.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.baseClass;
+
+import cn.zwz.basics.utils.PageUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * 基类控制器
+ * @author 郑为中
+ */
+<span class="nc" id="L19">public abstract class ZwzBaseController&lt;E, ID extends Serializable&gt; {</span>
+
+    @Autowired
+    public abstract ZwzBaseService&lt;E,ID&gt; getZwzService();
+
+    @RequestMapping(value = &quot;/getOne&quot;, name = &quot;查询单个数据&quot;, method = RequestMethod.GET)
+    @ResponseBody
+    @ApiOperation(value = &quot;查询单个数据&quot;)
+    public Result&lt;E&gt; getOne(@RequestParam ID id){
+<span class="nc" id="L28">        return new ResultUtil&lt;E&gt;().setData(getZwzService().get(id));</span>
+    }
+
+    @RequestMapping(value = &quot;/getAll&quot;, name = &quot;查询全部数据&quot;,  method = RequestMethod.GET)
+    @ResponseBody
+    @ApiOperation(value = &quot;查询全部数据&quot;)
+    public Result&lt;List&lt;E&gt;&gt; getAll(){
+<span class="nc" id="L35">        return new ResultUtil&lt;List&lt;E&gt;&gt;().setData(getZwzService().getAll());</span>
+    }
+
+    @RequestMapping(value = &quot;/getByPage&quot;, name = &quot;查询数据&quot;,  method = RequestMethod.GET)
+    @ResponseBody
+    @ApiOperation(value = &quot;查询数据&quot;)
+    public Result&lt;Page&lt;E&gt;&gt; getByPage(PageVo page){
+<span class="nc" id="L42">        return new ResultUtil&lt;Page&lt;E&gt;&gt;().setData(getZwzService().findAll(PageUtil.initPage(page)));</span>
+    }
+
+    @RequestMapping(value = &quot;/save&quot;, name = &quot;新增数据&quot;,  method = RequestMethod.POST)
+    @ResponseBody
+    @ApiOperation(value = &quot;新增数据&quot;)
+    public Result&lt;E&gt; save(E entity){
+<span class="nc" id="L49">        return new ResultUtil&lt;E&gt;().setData(getZwzService().save(entity));</span>
+    }
+
+    @RequestMapping(value = &quot;/update&quot;, name = &quot;编辑数据&quot;,  method = RequestMethod.PUT)
+    @ResponseBody
+    @ApiOperation(value = &quot;编辑数据&quot;)
+    public Result&lt;E&gt; update(E entity){
+<span class="nc" id="L56">        return new ResultUtil&lt;E&gt;().setData(getZwzService().update(entity));</span>
+    }
+
+    @RequestMapping(value = &quot;/count&quot;, name = &quot;查询数据条数&quot;,  method = RequestMethod.POST)
+    @ResponseBody
+    @ApiOperation(value = &quot;查询数据条数&quot;)
+    public Result&lt;Long&gt; count(){
+<span class="nc" id="L63">        return new ResultUtil&lt;Long&gt;().setData(getZwzService().count());</span>
+    }
+    @RequestMapping(value = &quot;/delOne&quot;, name = &quot;删除数据&quot;,  method = RequestMethod.POST)
+    @ResponseBody
+    @ApiOperation(value = &quot;删除数据&quot;)
+    public Result&lt;Object&gt; delByIds(@RequestParam ID id){
+<span class="nc" id="L69">        getZwzService().delete(id);</span>
+<span class="nc" id="L70">        return new ResultUtil&lt;Object&gt;().setSuccessMsg(&quot;OK&quot;);</span>
+    }
+
+    @RequestMapping(value = &quot;/delByIds&quot;, name = &quot;删除数据&quot;,  method = RequestMethod.POST)
+    @ResponseBody
+    @ApiOperation(value = &quot;删除数据&quot;)
+    public Result&lt;Object&gt; delByIds(@RequestParam ID[] ids){
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        for(ID id:ids){</span>
+<span class="nc" id="L78">            getZwzService().delete(id);</span>
+        }
+<span class="nc" id="L80">        return new ResultUtil&lt;Object&gt;().setSuccessMsg(&quot;OK&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

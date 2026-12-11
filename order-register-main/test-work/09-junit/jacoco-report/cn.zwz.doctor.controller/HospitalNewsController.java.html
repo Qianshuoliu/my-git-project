@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HospitalNewsController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.doctor.controller</a> &gt; <span class="el_source">HospitalNewsController.java</span></div><h1>HospitalNewsController.java</h1><pre class="source lang-java linenums">package cn.zwz.doctor.controller;
+
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.utils.PageUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.doctor.entity.HospitalNews;
+import cn.zwz.doctor.service.IHospitalNewsService;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;医院新闻管理&quot;)
+@RequestMapping(&quot;/zwz/hospitalNews&quot;)
+@Transactional
+<span class="nc" id="L26">public class HospitalNewsController {</span>
+
+    @Autowired
+    private IHospitalNewsService iHospitalNewsService;
+
+    @RequestMapping(value = &quot;/getAll&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询所有医院新闻&quot;)
+    public Result&lt;List&lt;HospitalNews&gt;&gt; getAll(){
+<span class="nc" id="L34">        return new ResultUtil&lt;List&lt;HospitalNews&gt;&gt;().setData(iHospitalNewsService.list());</span>
+    }
+
+    @RequestMapping(value = &quot;/getByPage&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询医院新闻&quot;)
+    public Result&lt;IPage&lt;HospitalNews&gt;&gt; getByPage(PageVo page){
+<span class="nc" id="L40">        return new ResultUtil&lt;IPage&lt;HospitalNews&gt;&gt;().setData(iHospitalNewsService.page(PageUtil.initMpPage(page)));</span>
+    }
+
+    @RequestMapping(value = &quot;/insertOrUpdate&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;增改医院新闻&quot;)
+    public Result&lt;HospitalNews&gt; saveOrUpdate(HospitalNews hospitalNews){
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        if(iHospitalNewsService.saveOrUpdate(hospitalNews)){</span>
+<span class="nc" id="L47">            return new ResultUtil&lt;HospitalNews&gt;().setData(hospitalNews);</span>
+        }
+<span class="nc" id="L49">        return ResultUtil.error();</span>
+    }
+
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除医院新闻&quot;)
+    public Result&lt;Object&gt; delAllByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        for(String id : ids){</span>
+<span class="nc" id="L56">            iHospitalNewsService.removeById(id);</span>
+        }
+<span class="nc" id="L58">        return ResultUtil.success();</span>
+    }
+
+    @RequestMapping(value = &quot;/set_top_by_id&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;置顶医院新闻&quot;)
+    public Result&lt;Boolean&gt; setTopById(@RequestParam String id){
+<span class="nc" id="L64">        HospitalNews appDynamicNew=iHospitalNewsService.getById(id);</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if(appDynamicNew==null) {</span>
+<span class="nc" id="L66">            return ResultUtil.error(&quot;该动态信息不存在&quot;);</span>
+        }
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        if(appDynamicNew.getIsTop().equals(&quot;yes&quot;)) {</span>
+<span class="nc" id="L69">            appDynamicNew.setIsTop(&quot;no&quot;);</span>
+        }
+        else {
+<span class="nc" id="L72">            appDynamicNew.setIsTop(&quot;yes&quot;);</span>
+        }
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if(!iHospitalNewsService.saveOrUpdate(appDynamicNew)) {</span>
+<span class="nc" id="L75">            return ResultUtil.error(&quot;设置失败&quot;);</span>
+        }
+<span class="nc" id="L77">        return ResultUtil.success(&quot;设置成功&quot;);</span>
+    }
+
+    @RequestMapping(value = &quot;/set_public_by_id&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;公开医院新闻&quot;)
+    public Result&lt;Boolean&gt; setPublicById(@RequestParam String id){
+<span class="nc" id="L83">        HospitalNews appDynamicNew=iHospitalNewsService.getById(id);</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        if(appDynamicNew==null) {</span>
+<span class="nc" id="L85">            return ResultUtil.error(&quot;该动态信息不存在&quot;);</span>
+        }
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if(appDynamicNew.getIsPublic().equals(&quot;yes&quot;)) {</span>
+<span class="nc" id="L88">            appDynamicNew.setIsPublic(&quot;no&quot;);</span>
+        }
+        else {
+<span class="nc" id="L91">            appDynamicNew.setIsPublic(&quot;yes&quot;);</span>
+        }
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if(!iHospitalNewsService.saveOrUpdate(appDynamicNew)) {</span>
+<span class="nc" id="L94">            return ResultUtil.error(&quot;设置失败&quot;);</span>
+        }
+<span class="nc" id="L96">        return ResultUtil.success(&quot;设置成功&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

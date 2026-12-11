@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TeacherController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.test.controller</a> &gt; <span class="el_source">TeacherController.java</span></div><h1>TeacherController.java</h1><pre class="source lang-java linenums">package cn.zwz.test.controller;
+
+import cn.zwz.basics.log.LogType;
+import cn.zwz.basics.log.SystemLog;
+import cn.zwz.basics.utils.PageUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.data.vo.AntvVo;
+import cn.zwz.test.entity.Teacher;
+import cn.zwz.test.service.ITeacherService;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * @author 郑为中
+ */
+<span class="nc" id="L31">@Slf4j</span>
+@RestController
+@Api(tags = &quot;教师管理接口&quot;)
+@RequestMapping(&quot;/zwz/teacher&quot;)
+@Transactional
+<span class="nc" id="L36">public class TeacherController {</span>
+
+    @Autowired
+    private ITeacherService iTeacherService;
+
+    @SystemLog(about = &quot;查询单条教师&quot;, type = LogType.MORE_MOUDLE,doType = &quot;TEACHER-01&quot;)
+    @RequestMapping(value = &quot;/getOne&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询单条教师&quot;)
+    public Result&lt;Teacher&gt; get(@RequestParam String id){
+<span class="nc" id="L45">        return new ResultUtil&lt;Teacher&gt;().setData(iTeacherService.getById(id));</span>
+    }
+
+    @SystemLog(about = &quot;查询全部教师个数&quot;, type = LogType.MORE_MOUDLE,doType = &quot;TEACHER-02&quot;)
+    @RequestMapping(value = &quot;/count&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询全部教师个数&quot;)
+    public Result&lt;Long&gt; getCount(){
+<span class="nc" id="L52">        return new ResultUtil&lt;Long&gt;().setData(iTeacherService.count());</span>
+    }
+
+    @SystemLog(about = &quot;查询全部教师&quot;, type = LogType.MORE_MOUDLE,doType = &quot;TEACHER-03&quot;)
+    @RequestMapping(value = &quot;/getAll&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询全部教师&quot;)
+    public Result&lt;List&lt;Teacher&gt;&gt; getAll(){
+<span class="nc" id="L59">        return new ResultUtil&lt;List&lt;Teacher&gt;&gt;().setData(iTeacherService.list());</span>
+    }
+
+    @SystemLog(about = &quot;查询教师&quot;, type = LogType.MORE_MOUDLE,doType = &quot;TEACHER-04&quot;)
+    @RequestMapping(value = &quot;/getByPage&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询教师&quot;)
+    public Result&lt;IPage&lt;Teacher&gt;&gt; getByPage(@ModelAttribute Teacher teacher ,@ModelAttribute PageVo page){
+<span class="nc" id="L66">        QueryWrapper&lt;Teacher&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(teacher.getName())) {</span>
+<span class="nc" id="L68">            qw.like(&quot;name&quot;,teacher.getName());</span>
+        }
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(teacher.getEducation())) {</span>
+<span class="nc" id="L71">            qw.eq(&quot;education&quot;,teacher.getEducation());</span>
+        }
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(teacher.getGraduated())) {</span>
+<span class="nc" id="L74">            qw.like(&quot;graduated&quot;,teacher.getGraduated());</span>
+        }
+<span class="nc" id="L76">        IPage&lt;Teacher&gt; data = iTeacherService.page(PageUtil.initMpPage(page),qw);</span>
+<span class="nc" id="L77">        return new ResultUtil&lt;IPage&lt;Teacher&gt;&gt;().setData(data);</span>
+    }
+
+    @SystemLog(about = &quot;增改教师&quot;, type = LogType.MORE_MOUDLE,doType = &quot;TEACHER-05&quot;)
+    @RequestMapping(value = &quot;/insertOrUpdate&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;增改教师&quot;)
+    public Result&lt;Teacher&gt; saveOrUpdate(Teacher teacher){
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        if(iTeacherService.saveOrUpdate(teacher)){</span>
+<span class="nc" id="L85">            return new ResultUtil&lt;Teacher&gt;().setData(teacher);</span>
+        }
+<span class="nc" id="L87">        return ResultUtil.error();</span>
+    }
+
+    @SystemLog(about = &quot;新增教师&quot;, type = LogType.MORE_MOUDLE,doType = &quot;TEACHER-06&quot;)
+    @RequestMapping(value = &quot;/insert&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;新增教师&quot;)
+    public Result&lt;Teacher&gt; insert(Teacher teacher){
+<span class="nc" id="L94">        iTeacherService.saveOrUpdate(teacher);</span>
+<span class="nc" id="L95">        return new ResultUtil&lt;Teacher&gt;().setData(teacher);</span>
+    }
+
+    @SystemLog(about = &quot;编辑教师&quot;, type = LogType.MORE_MOUDLE,doType = &quot;TEACHER-07&quot;)
+    @RequestMapping(value = &quot;/update&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;编辑教师&quot;)
+    public Result&lt;Teacher&gt; update(Teacher teacher){
+<span class="nc" id="L102">        iTeacherService.saveOrUpdate(teacher);</span>
+<span class="nc" id="L103">        return new ResultUtil&lt;Teacher&gt;().setData(teacher);</span>
+    }
+
+    @SystemLog(about = &quot;删除教师&quot;, type = LogType.MORE_MOUDLE,doType = &quot;TEACHER-08&quot;)
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除教师&quot;)
+    public Result&lt;Object&gt; delByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        for(String id : ids){</span>
+<span class="nc" id="L111">            iTeacherService.removeById(id);</span>
+        }
+<span class="nc" id="L113">        return ResultUtil.success();</span>
+    }
+
+    @SystemLog(about = &quot;查询图表数据&quot;, type = LogType.CHART,doType = &quot;CHART-01&quot;)
+    @RequestMapping(value = &quot;/getAntvVoList&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询图表数据&quot;)
+    public Result&lt;List&lt;AntvVo&gt;&gt; getAntvVoList(){
+<span class="nc" id="L120">        List&lt;AntvVo&gt; ansList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L121">        List&lt;Teacher&gt; teacherList = iTeacherService.list();</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        for (Teacher o : teacherList) {</span>
+<span class="nc" id="L123">            boolean flag = false;</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">            for (AntvVo vo : ansList) {</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">                if(Objects.equals(vo.getTitle(),o.getName())) {</span>
+<span class="nc" id="L126">                    flag = true;</span>
+<span class="nc" id="L127">                    vo.setValue(vo.getValue().add(o.getWages()));</span>
+<span class="nc" id="L128">                    break;</span>
+                }
+<span class="nc" id="L130">            }</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">            if(!flag) {</span>
+<span class="nc" id="L132">                AntvVo vo = new AntvVo();</span>
+<span class="nc" id="L133">                vo.setTitle(o.getName());</span>
+<span class="nc" id="L134">                vo.setType(&quot;工资金额&quot;);</span>
+<span class="nc" id="L135">                vo.setValue(o.getWages());</span>
+<span class="nc" id="L136">                ansList.add(vo);</span>
+            }
+<span class="nc" id="L138">        }</span>
+<span class="nc" id="L139">        return new ResultUtil&lt;List&lt;AntvVo&gt;&gt;().setData(ansList);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ZwzBaseService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.baseClass</a> &gt; <span class="el_source">ZwzBaseService.java</span></div><h1>ZwzBaseService.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.baseClass;
+
+import io.swagger.annotations.ApiOperation;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * 基类服务层
+ * @author 郑为中
+ */
+@FunctionalInterface
+public interface ZwzBaseService&lt;E, ID extends Serializable&gt; {
+
+    ZwzBaseDao&lt;E, ID&gt; getRepository();
+
+    @ApiOperation(value = &quot;查询&quot;)
+    default E get(ID id) {
+<span class="nc" id="L21">        return getRepository().findById(id).orElse(null);</span>
+    }
+
+    @ApiOperation(value = &quot;查询&quot;)
+    default List&lt;E&gt; getAll() {
+<span class="nc" id="L26">        return getRepository().findAll();</span>
+    }
+
+    @ApiOperation(value = &quot;新增&quot;)
+    default E save(E entity) {
+<span class="nc" id="L31">        return getRepository().save(entity);</span>
+    }
+
+    @ApiOperation(value = &quot;编辑&quot;)
+    default E update(E entity) {
+<span class="nc" id="L36">        return getRepository().saveAndFlush(entity);</span>
+    }
+
+    @ApiOperation(value = &quot;批量保存&quot;)
+    default Iterable&lt;E&gt; saveOrUpdateAll(Iterable&lt;E&gt; entities) {
+<span class="nc" id="L41">        return getRepository().saveAll(entities);</span>
+    }
+
+    @ApiOperation(value = &quot;计数&quot;)
+    default Long count() {
+<span class="nc" id="L46">        return getRepository().count();</span>
+    }
+
+    @ApiOperation(value = &quot;删除&quot;)
+    default void delete(E entity) {
+<span class="nc" id="L51">        getRepository().delete(entity);</span>
+<span class="nc" id="L52">    }</span>
+
+    @ApiOperation(value = &quot;删除&quot;)
+    default void delete(ID id) {
+<span class="nc" id="L56">        getRepository().deleteById(id);</span>
+<span class="nc" id="L57">    }</span>
+
+    @ApiOperation(value = &quot;删除&quot;)
+    default void delete(Iterable&lt;E&gt; entities) {
+<span class="nc" id="L61">        getRepository().deleteAllInBatch(entities);</span>
+<span class="nc" id="L62">    }</span>
+
+    @ApiOperation(value = &quot;查询&quot;)
+    default Page&lt;E&gt; findAll(Pageable pageable){
+<span class="nc" id="L66">        return getRepository().findAll(pageable);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

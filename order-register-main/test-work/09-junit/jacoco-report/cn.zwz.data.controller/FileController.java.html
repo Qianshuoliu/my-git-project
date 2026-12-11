@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FileController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.controller</a> &gt; <span class="el_source">FileController.java</span></div><h1>FileController.java</h1><pre class="source lang-java linenums">package cn.zwz.data.controller;
+
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.basics.log.LogType;
+import cn.zwz.basics.log.SystemLog;
+import cn.zwz.basics.utils.*;
+import cn.zwz.data.entity.Setting;
+import cn.zwz.data.entity.User;
+import cn.zwz.data.service.IFileService;
+import cn.zwz.data.service.ISettingService;
+import cn.zwz.data.service.IUserService;
+import cn.zwz.data.utils.ZwzFileUtils;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.data.entity.File;
+import cn.hutool.core.util.StrUtil;
+import cn.zwz.data.vo.OssSettingVo;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * 系统文件
+ * @author 郑为中
+ */
+<span class="nc" id="L42">@Slf4j</span>
+@Controller
+@Api(tags = &quot;文件管理&quot;)
+@RequestMapping(&quot;/zwz/file&quot;)
+@Transactional
+<span class="nc" id="L47">public class FileController {</span>
+
+    @Autowired
+    private ZwzFileUtils zwzFileUtils;
+
+    @Autowired
+    private IUserService iUserService;
+
+    @Autowired
+    private IFileService iFileService;
+
+    @Autowired
+    private ISettingService iSettingService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @SystemLog(about = &quot;查询系统文件&quot;, type = LogType.DATA_CENTER,doType = &quot;FILE-01&quot;)
+    @RequestMapping(value = &quot;/getByCondition&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询系统文件&quot;)
+    @ResponseBody
+    public Result&lt;IPage&lt;File&gt;&gt; getByCondition(@ModelAttribute File file,@ModelAttribute PageVo page) {
+<span class="nc" id="L69">        QueryWrapper&lt;File&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(file.getFKey())) {</span>
+<span class="nc" id="L71">            qw.eq(&quot;f_key&quot;,file.getFKey());</span>
+        }
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(file.getType())) {</span>
+<span class="nc" id="L74">            qw.eq(&quot;type&quot;,file.getType());</span>
+        }
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(file.getName())) {</span>
+<span class="nc" id="L77">            qw.eq(&quot;name&quot;,file.getName());</span>
+        }
+<span class="nc" id="L79">        IPage&lt;File&gt; fileList = iFileService.page(PageUtil.initMpPage(page),qw);</span>
+
+<span class="nc" id="L81">        OssSettingVo os = getOssSetting();</span>
+<span class="nc" id="L82">        Map&lt;String, String&gt; map = new HashMap&lt;&gt;(16);</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        for(File e : fileList.getRecords()) {</span>
+<span class="nc bnc" id="L84" title="All 4 branches missed.">            if (e.getLocation() != null &amp;&amp; Objects.equals(0,e.getLocation())) {</span>
+<span class="nc" id="L85">                String url = os.getFileHttp() + os.getFileView() + &quot;/&quot;;</span>
+<span class="nc" id="L86">                entityManager.detach(e);</span>
+<span class="nc" id="L87">                e.setUrl(url + e.getId());</span>
+            }
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if (StrUtil.isNotBlank(e.getCreateBy())) {</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">                if (!map.containsKey(e.getCreateBy())) {</span>
+<span class="nc" id="L91">                    QueryWrapper&lt;User&gt; userQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L92">                    userQw.eq(&quot;username&quot;,e.getCreateBy());</span>
+<span class="nc" id="L93">                    User u = iUserService.getOne(userQw);</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">                    if (u != null) {</span>
+<span class="nc" id="L95">                        e.setNickname(u.getNickname());</span>
+                    }
+<span class="nc" id="L97">                    map.put(e.getCreateBy(), u.getNickname());</span>
+<span class="nc" id="L98">                } else {</span>
+<span class="nc" id="L99">                    e.setNickname(map.get(e.getCreateBy()));</span>
+                }
+            }
+<span class="nc" id="L102">        }</span>
+<span class="nc" id="L103">        map = null;</span>
+<span class="nc" id="L104">        return new ResultUtil&lt;IPage&lt;File&gt;&gt;().setData(fileList);</span>
+    }
+
+    @SystemLog(about = &quot;文件复制&quot;, type = LogType.DATA_CENTER,doType = &quot;FILE-02&quot;)
+    @RequestMapping(value = &quot;/copy&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;文件复制&quot;)
+    @ResponseBody
+    public Result&lt;Object&gt; copy(@RequestParam String id,@RequestParam String key) {
+<span class="nc" id="L112">        File file = iFileService.getById(id);</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        if(file.getLocation() == null){</span>
+<span class="nc" id="L114">            file.setLocation(0);</span>
+        }
+<span class="nc" id="L116">        String toKey = &quot;副本_&quot; + key;</span>
+<span class="nc" id="L117">        key = file.getUrl();</span>
+<span class="nc" id="L118">        String newUrl = zwzFileUtils.copyFile(key, toKey);</span>
+<span class="nc" id="L119">        File newFile = new File().setName(file.getName()).setFKey(toKey).setSize(file.getSize()).setType(file.getType()).setLocation(file.getLocation()).setUrl(newUrl);</span>
+<span class="nc" id="L120">        iFileService.saveOrUpdate(newFile);</span>
+<span class="nc" id="L121">        return ResultUtil.data();</span>
+    }
+
+    @SystemLog(about = &quot;文件重命名&quot;, type = LogType.DATA_CENTER,doType = &quot;FILE-03&quot;)
+    @RequestMapping(value = &quot;/rename&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;文件重命名&quot;)
+    @ResponseBody
+    public Result&lt;Object&gt; upload(@RequestParam String id, @RequestParam String newKey, @RequestParam String newName) {
+<span class="nc" id="L129">        File file = iFileService.getById(id);</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">        if(file.getLocation() == null){</span>
+<span class="nc" id="L131">            file.setLocation(0);</span>
+        }
+<span class="nc" id="L133">        String newUrl = &quot;&quot;;</span>
+<span class="nc" id="L134">        String oldKey = file.getFKey();</span>
+<span class="nc bnc" id="L135" title="All 2 branches missed.">        if(!Objects.equals(newKey,oldKey)){</span>
+<span class="nc" id="L136">            oldKey = file.getUrl();</span>
+<span class="nc" id="L137">            newUrl = zwzFileUtils.renameFile(oldKey, newKey);</span>
+        }
+<span class="nc" id="L139">        file.setName(newName);</span>
+<span class="nc" id="L140">        file.setFKey(newKey);</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">        if(!oldKey.equals(newKey)) {</span>
+<span class="nc" id="L142">            file.setUrl(newUrl);</span>
+        }
+<span class="nc" id="L144">        iFileService.saveOrUpdate(file);</span>
+<span class="nc" id="L145">        return ResultUtil.data();</span>
+    }
+
+    @SystemLog(about = &quot;文件重命名&quot;, type = LogType.DATA_CENTER,doType = &quot;FILE-04&quot;)
+    @RequestMapping(value = &quot;/delete&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;文件重命名&quot;)
+    @ResponseBody
+    public Result&lt;Object&gt; delete(@RequestParam String[] ids) {
+<span class="nc bnc" id="L153" title="All 2 branches missed.">        for(String id : ids) {</span>
+<span class="nc" id="L154">            File file = iFileService.getById(id);</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">            if(file.getLocation() == null){</span>
+<span class="nc" id="L156">                file.setLocation(0);</span>
+            }
+<span class="nc" id="L158">            String key = file.getUrl();</span>
+<span class="nc" id="L159">            zwzFileUtils.deleteFile(key);</span>
+<span class="nc" id="L160">            iFileService.removeById(id);</span>
+        }
+<span class="nc" id="L162">        return ResultUtil.data();</span>
+    }
+
+    @SystemLog(about = &quot;预览文件&quot;, type = LogType.DATA_CENTER,doType = &quot;FILE-05&quot;)
+    @RequestMapping(value = &quot;/view/{id}&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;预览文件&quot;)
+    public void view(@PathVariable String id,@RequestParam(required = false) String filename,@RequestParam(required = false, defaultValue = &quot;false&quot;) Boolean preview,HttpServletResponse httpServletResponse) throws IOException {
+<span class="nc" id="L169">        File selectFile = iFileService.getById(id);</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">        if(selectFile == null){</span>
+<span class="nc" id="L171">            throw new ZwzException(&quot;文件不存在&quot;);</span>
+        }
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(filename)){</span>
+<span class="nc" id="L174">            filename =  selectFile.getFKey();</span>
+        }
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        if(!preview){</span>
+<span class="nc" id="L177">            httpServletResponse.addHeader(&quot;Content-Disposition&quot;, &quot;attachment; filename=&quot; + URLEncoder.encode(filename, &quot;UTF-8&quot;));</span>
+        }
+<span class="nc" id="L179">        httpServletResponse.setContentLengthLong(selectFile.getSize());</span>
+<span class="nc" id="L180">        httpServletResponse.setContentType(selectFile.getType());</span>
+<span class="nc" id="L181">        httpServletResponse.addHeader(&quot;Accept-Ranges&quot;, &quot;bytes&quot;);</span>
+<span class="nc bnc" id="L182" title="All 4 branches missed.">        if(selectFile.getSize() != null &amp;&amp; selectFile.getSize() &gt; 0){</span>
+<span class="nc" id="L183">            httpServletResponse.addHeader(&quot;Content-Range&quot;, &quot;bytes &quot; + 0 + &quot;-&quot; + (selectFile.getSize()-1) + &quot;/&quot; + selectFile.getSize());</span>
+        }
+<span class="nc" id="L185">        zwzFileUtils.view(selectFile.getUrl(), httpServletResponse);</span>
+<span class="nc" id="L186">    }</span>
+
+    public OssSettingVo getOssSetting() {
+<span class="nc" id="L189">        Setting s1 = iSettingService.getById(&quot;FILE_VIEW&quot;);</span>
+<span class="nc" id="L190">        Setting s2 = iSettingService.getById(&quot;FILE_HTTP&quot;);</span>
+<span class="nc" id="L191">        Setting s3 = iSettingService.getById(&quot;FILE_PATH&quot;);</span>
+<span class="nc bnc" id="L192" title="All 6 branches missed.">        if(s1 == null || s2 == null || s3 == null) { // BUG-010 修复：原代码三处都判断 s1</span>
+<span class="nc" id="L193">            return null;</span>
+        }
+<span class="nc" id="L195">        return new OssSettingVo(s1.getValue(),s2.getValue(),s3.getValue());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

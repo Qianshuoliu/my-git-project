@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DoctorSchedulingController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.doctor.controller</a> &gt; <span class="el_source">DoctorSchedulingController.java</span></div><h1>DoctorSchedulingController.java</h1><pre class="source lang-java linenums">package cn.zwz.doctor.controller;
+
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.utils.PageUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.doctor.entity.Doctor;
+import cn.zwz.doctor.entity.DoctorScheduling;
+import cn.zwz.doctor.service.IDoctorSchedulingService;
+import cn.zwz.doctor.service.IDoctorService;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+
+/**
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;医生排班管理&quot;)
+@RequestMapping(&quot;/zwz/doctorScheduling&quot;)
+@Transactional
+<span class="fc" id="L32">public class DoctorSchedulingController {</span>
+
+    @Autowired
+    private IDoctorSchedulingService iDoctorSchedulingService;
+
+    @Autowired
+    private IDoctorService iDoctorService;
+
+    @RequestMapping(value = &quot;/addNumber&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;医生放号&quot;)
+    public Result&lt;Object&gt; addNumber(@RequestParam String doctorId,@RequestParam String date,@RequestParam int step,@RequestParam int number){
+<span class="fc" id="L43">        Doctor doctor = iDoctorService.getById(doctorId);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if(doctor == null) {</span>
+<span class="fc" id="L45">            return ResultUtil.error(&quot;医生不存在&quot;);</span>
+        }
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if(number &lt; 1) {</span>
+<span class="fc" id="L48">            return ResultUtil.error(&quot;放号数必须大于0&quot;);</span>
+        }
+        // BUG-008 修复：校验时段合法性（0 上午 / 1 下午）
+<span class="pc bpc" id="L51" title="1 of 4 branches missed.">        if(step != 0 &amp;&amp; step != 1) {</span>
+<span class="fc" id="L52">            return ResultUtil.error(&quot;放号时段不合法，0为上午，1为下午&quot;);</span>
+        }
+        // BUG-008 修复：校验放号日期格式，且不允许放过去日期的号
+        LocalDate releaseDate;
+        try {
+<span class="fc" id="L57">            releaseDate = LocalDate.parse(date, DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd&quot;));</span>
+<span class="fc" id="L58">        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L59">            return ResultUtil.error(&quot;放号日期格式不正确，应为 yyyy-MM-dd&quot;);</span>
+<span class="fc" id="L60">        }</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if(releaseDate.isBefore(LocalDate.now())) {</span>
+<span class="fc" id="L62">            return ResultUtil.error(&quot;不能为过去的日期放号&quot;);</span>
+        }
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for(int i = 1 ; i &lt;= number; i ++) {</span>
+<span class="fc" id="L65">            DoctorScheduling ds = new DoctorScheduling();</span>
+<span class="fc" id="L66">            ds.setDoctorId(doctor.getId());</span>
+<span class="fc" id="L67">            ds.setDoctorName(doctor.getDoctorName());</span>
+<span class="fc" id="L68">            ds.setNumber(i + &quot;&quot;);</span>
+<span class="fc" id="L69">            ds.setStep(step + &quot;&quot;);</span>
+<span class="fc" id="L70">            ds.setDate(date);</span>
+<span class="fc" id="L71">            ds.setOrderFlag(0);</span>
+<span class="fc" id="L72">            iDoctorSchedulingService.saveOrUpdate(ds);</span>
+        }
+<span class="fc" id="L74">        return ResultUtil.success(&quot;放号成功&quot;);</span>
+    }
+
+    @RequestMapping(value = &quot;/getAll&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询所有医生排班&quot;)
+    public Result&lt;List&lt;DoctorScheduling&gt;&gt; getAll(){
+<span class="nc" id="L80">        return new ResultUtil&lt;List&lt;DoctorScheduling&gt;&gt;().setData(iDoctorSchedulingService.list());</span>
+    }
+
+    @RequestMapping(value = &quot;/getByPage&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询医生排班&quot;)
+    public Result&lt;IPage&lt;DoctorScheduling&gt;&gt; getByPage(@ModelAttribute DoctorScheduling scheduling,@ModelAttribute PageVo page){
+<span class="nc" id="L86">        QueryWrapper&lt;DoctorScheduling&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(scheduling.getDoctorId())) {</span>
+<span class="nc" id="L88">            qw.eq(&quot;doctor_id&quot;,scheduling.getDoctorId());</span>
+        }
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(scheduling.getDate())) {</span>
+<span class="nc" id="L91">            qw.eq(&quot;date&quot;,scheduling.getDate());</span>
+        }
+        // BUG-007 修复：step 为空时不再抛 NullPointerException
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(scheduling.getStep())) {</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">            if(&quot;0&quot;.equals(scheduling.getStep())) {</span>
+<span class="nc" id="L96">                qw.eq(&quot;step&quot;,&quot;0&quot;);</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">            } else if(&quot;1&quot;.equals(scheduling.getStep())) {</span>
+<span class="nc" id="L98">                qw.eq(&quot;step&quot;,&quot;1&quot;);</span>
+            }
+        }
+<span class="nc" id="L101">        return new ResultUtil&lt;IPage&lt;DoctorScheduling&gt;&gt;().setData(iDoctorSchedulingService.page(PageUtil.initMpPage(page),qw));</span>
+    }
+
+    @RequestMapping(value = &quot;/insertOrUpdate&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;增改医生排班&quot;)
+    public Result&lt;DoctorScheduling&gt; saveOrUpdate(DoctorScheduling doctorScheduling){
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        if(iDoctorSchedulingService.saveOrUpdate(doctorScheduling)){</span>
+<span class="nc" id="L108">            return new ResultUtil&lt;DoctorScheduling&gt;().setData(doctorScheduling);</span>
+        }
+<span class="nc" id="L110">        return ResultUtil.error();</span>
+    }
+
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除医生排班&quot;)
+    public Result&lt;Object&gt; delAllByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        for(String id : ids){</span>
+<span class="nc" id="L117">            iDoctorSchedulingService.removeById(id);</span>
+        }
+<span class="nc" id="L119">        return ResultUtil.success();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

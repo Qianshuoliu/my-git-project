@@ -1,0 +1,393 @@
+{
+  "info": {
+    "name": "医院门诊预约挂号系统 - 接口测试",
+    "description": "覆盖验证码/登录/放号/预约/取消/付款/订单查询。\n\n【使用前必读】\n1. 后端已启动（127.0.0.1:8081），MySQL + Redis 已启动。\n2. 登录需要图形验证码，验证码存在 Redis（key=captchaId，2 分钟 TTL）。\n   流程：先跑「1.1 初始化验证码」拿到 captchaId（自动存入集合变量），\n   再手动执行 redis-cli get <captchaId> 拿到 4 位码，填入集合变量 code，\n   最后跑「1.2 登录」，token 会自动存入集合变量 accessToken。\n3. 放号后手动把号源 DoctorScheduling 的 id 填入集合变量 schedulingId，\n   把订单 HospitalOrder 的 id 填入 orderId。\n4. 所有业务请求已默认带请求头 accessToken={{token}}。\n\n账号：admin/123456（管理员）、user1/123456（患者）。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8081" },
+    { "key": "token", "value": "" },
+    { "key": "captchaId", "value": "" },
+    { "key": "code", "value": "" },
+    { "key": "username", "value": "admin" },
+    { "key": "password", "value": "123456" },
+    { "key": "schedulingId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "doctorId", "value": "" },
+    { "key": "date", "value": "2026-10-30" },
+    { "key": "step", "value": "1" },
+    { "key": "number", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. 验证码 & 登录",
+      "item": [
+        {
+          "name": "1.1 初始化验证码",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json && json.success) {",
+                  "  pm.collectionVariables.set(\"captchaId\", json.result);",
+                  "  console.log(\"captchaId = \" + json.result);",
+                  "  console.log(\"下一步：redis-cli get \" + json.result + \" 拿到4位码，填入集合变量 code\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/common/captcha/init",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "common", "captcha", "init"]
+            }
+          }
+        },
+        {
+          "name": "1.2 登录（获取 token）",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "  url: pm.variables.replaceIn(\"{{baseUrl}}/zwz/common/captcha/init\"),",
+                  "  method: \"GET\"",
+                  "}, function (err, res) {",
+                  "  if (!err && res.json() && res.json().success) {",
+                  "    pm.collectionVariables.set(\"captchaId\", res.json().result);",
+                  "    console.log(\"[pre] captchaId = \" + res.json().result);",
+                  "  }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json && json.success) {",
+                  "  pm.collectionVariables.set(\"token\", json.result);",
+                  "  console.log(\"accessToken = \" + json.result);",
+                  "} else {",
+                  "  console.log(\"登录失败: \" + pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded", "type": "text" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "{{username}}", "type": "text" },
+                { "key": "password", "value": "{{password}}", "type": "text" },
+                { "key": "code", "value": "{{code}}", "type": "text" },
+                { "key": "captchaId", "value": "{{captchaId}}", "type": "text" },
+                { "key": "saveLogin", "value": "true", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/zwz/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. 医生放号（管理员）",
+      "item": [
+        {
+          "name": "2.1 医生放号 addNumber",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "console.log(pm.response.text());",
+                  "console.log(\"放号成功后，用 SQL 查最新号源 id：SELECT id FROM a_doctor_scheduling ORDER BY create_time DESC LIMIT 1; 填入集合变量 schedulingId\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded", "type": "text" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "doctorId", "value": "{{doctorId}}", "type": "text" },
+                { "key": "date", "value": "{{date}}", "type": "text" },
+                { "key": "step", "value": "{{step}}", "type": "text" },
+                { "key": "number", "value": "{{number}}", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/zwz/doctorScheduling/addNumber",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "doctorScheduling", "addNumber"]
+            }
+          }
+        },
+        {
+          "name": "2.2 查询号源 getByPage（可复现 BUG-007）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(pm.response.text());",
+                  "console.log(\"注意：不带 step 参数会触发 BUG-007 NPE\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/doctorScheduling/getByPage?pageNumber=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "doctorScheduling", "getByPage"],
+              "query": [
+                { "key": "pageNumber", "value": "1" },
+                { "key": "pageSize", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. 患者预约（核心）",
+      "item": [
+        {
+          "name": "3.1 新增预约 addOrder（orderId=号源ID）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json && json.success) {",
+                  "  console.log(\"预约成功\");",
+                  "} else {",
+                  "  console.log(\"预约失败: \" + (json && json.message ? json.message : pm.response.text()));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded", "type": "text" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "orderId", "value": "{{schedulingId}}", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/addOrder",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "addOrder"]
+            }
+          }
+        },
+        {
+          "name": "3.2 我的挂号 getMyOrderList",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json && json.success && json.result && json.result.records) {",
+                  "  var list = json.result.records;",
+                  "  if (list.length > 0) {",
+                  "    pm.collectionVariables.set(\"orderId\", list[0].id);",
+                  "    console.log(\"第一条订单 id = \" + list[0].id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            },
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/getMyOrderList",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "getMyOrderList"]
+            }
+          }
+        },
+        {
+          "name": "3.3 查询所有挂号 getByPage（可复现 BUG-005 数据越权）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/getByPage?pageNumber=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "getByPage"],
+              "query": [
+                { "key": "pageNumber", "value": "1" },
+                { "key": "pageSize", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. 订单操作",
+      "item": [
+        {
+          "name": "4.1 挂号付款 payMoney（orderId=订单ID）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded", "type": "text" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "orderId", "value": "{{orderId}}", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/payMoney",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "payMoney"]
+            }
+          }
+        },
+        {
+          "name": "4.2 取消挂号 noneOrder（orderId=订单ID，可复现 BUG-001）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(pm.response.text());",
+                  "console.log(\"取消后核对号源 order_flag 是否仍为 1（BUG-001）\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded", "type": "text" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "orderId", "value": "{{orderId}}", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/noneOrder",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "noneOrder"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. 用户信息",
+      "item": [
+        {
+          "name": "5.1 当前登录用户 info",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "console.log(pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/user/info",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "user", "info"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

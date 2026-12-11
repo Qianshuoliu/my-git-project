@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MySecurityMetadataSource.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.security.permission</a> &gt; <span class="el_source">MySecurityMetadataSource.java</span></div><h1>MySecurityMetadataSource.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.security.permission;
+
+import cn.zwz.basics.parameter.CommonConstant;
+import cn.zwz.data.entity.Permission;
+import cn.hutool.core.util.StrUtil;
+import cn.zwz.data.service.IPermissionService;
+import cn.zwz.data.utils.ZwzNullUtils;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.ConfigAttribute;
+import org.springframework.security.access.SecurityConfig;
+import org.springframework.security.web.FilterInvocation;
+import org.springframework.security.web.access.intercept.FilterInvocationSecurityMetadataSource;
+import org.springframework.stereotype.Component;
+import org.springframework.util.PathMatcher;
+
+import java.util.*;
+
+/**
+ * 按钮权限过滤
+ * @author 郑为中
+ */
+@Component
+<span class="nc" id="L25">public class MySecurityMetadataSource implements FilterInvocationSecurityMetadataSource {</span>
+
+    @Autowired
+    private IPermissionService iPermissionService;
+
+    @Autowired
+    private PathMatcher pathMatcher;
+
+<span class="nc" id="L33">    private Map&lt;String, Collection&lt;ConfigAttribute&gt;&gt; map = null;</span>
+
+    private static final int INIT_MAP_SIZE = 16;
+
+    @ApiOperation(value = &quot;初始化按钮操作权限&quot;)
+    public void loadResourceDefine() {
+<span class="nc" id="L39">        map = new HashMap&lt;&gt;(INIT_MAP_SIZE);</span>
+        Collection&lt;ConfigAttribute&gt; configAttributeList;
+        // 查询按钮操作权限
+<span class="nc" id="L42">        QueryWrapper&lt;Permission&gt; perQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L43">        perQw.eq(&quot;type&quot;,CommonConstant.PERMISSION_OPERATION);</span>
+<span class="nc" id="L44">        perQw.eq(&quot;status&quot;,0);</span>
+<span class="nc" id="L45">        perQw.orderByAsc(&quot;sort_order&quot;);</span>
+<span class="nc" id="L46">        List&lt;Permission&gt; permissions = iPermissionService.list(perQw);</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        for(Permission permission : permissions) {</span>
+<span class="nc bnc" id="L48" title="All 4 branches missed.">            if(!ZwzNullUtils.isNull(permission.getTitle()) &amp;&amp; !ZwzNullUtils.isNull(permission.getPath())){</span>
+<span class="nc" id="L49">                configAttributeList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L50">                configAttributeList.add(new SecurityConfig(permission.getTitle()));</span>
+<span class="nc" id="L51">                map.put(permission.getPath(), configAttributeList);</span>
+            }
+<span class="nc" id="L53">        }</span>
+<span class="nc" id="L54">    }</span>
+
+    @Override
+    public Collection&lt;ConfigAttribute&gt; getAllConfigAttributes() {
+<span class="nc" id="L58">        return null;</span>
+    }
+
+    @Override
+    public boolean supports(Class&lt;?&gt; aClass) {
+<span class="nc" id="L63">        return true;</span>
+    }
+
+    @ApiOperation(value = &quot;URL请求权限过滤&quot;)
+    @Override
+    public Collection&lt;ConfigAttribute&gt; getAttributes(Object object) throws IllegalArgumentException {
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        if(map == null){</span>
+<span class="nc" id="L70">            loadResourceDefine();</span>
+        }
+<span class="nc" id="L72">        Iterator&lt;String&gt; iteratorAttributes = map.keySet().iterator();</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        while (iteratorAttributes.hasNext()) {</span>
+<span class="nc" id="L74">            String iteratorAttributesString = iteratorAttributes.next();</span>
+<span class="nc" id="L75">            FilterInvocation filterInvocation = (FilterInvocation) object;</span>
+<span class="nc bnc" id="L76" title="All 4 branches missed.">            if (!ZwzNullUtils.isNull(iteratorAttributesString) &amp;&amp; pathMatcher.match(iteratorAttributesString, filterInvocation.getRequestUrl())) {</span>
+<span class="nc" id="L77">                return map.get(iteratorAttributesString);</span>
+            }
+<span class="nc" id="L79">        }</span>
+<span class="nc" id="L80">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

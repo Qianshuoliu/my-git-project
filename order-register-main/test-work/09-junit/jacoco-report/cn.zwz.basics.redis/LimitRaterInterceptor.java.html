@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LimitRaterInterceptor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.redis</a> &gt; <span class="el_source">LimitRaterInterceptor.java</span></div><h1>LimitRaterInterceptor.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.redis;
+
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.basics.parameter.*;
+import cn.zwz.basics.utils.IpInfoUtil;
+import cn.zwz.data.entity.Setting;
+import cn.zwz.data.service.ISettingService;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.data.vo.HttpIpSsoSetting;
+import com.google.gson.Gson;
+import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.lang.reflect.Method;
+import java.util.Objects;
+
+/**
+ * 限流拦截器
+ * @author 郑为中
+ */
+<span class="nc" id="L29">@Slf4j</span>
+@Component
+<span class="nc" id="L31">public class LimitRaterInterceptor extends HandlerInterceptorAdapter {</span>
+
+    @Autowired
+    private ZwzLoginProperties zwzLoginProperties;
+
+    @Autowired
+    private RedisRaterLimiter redisRaterLimiter;
+
+    @Autowired
+    private IpInfoUtil ipInfoUtil;
+
+    @Autowired
+    private ISettingService iSettingService;
+
+    private static final String OTHER_SETTING = &quot;OTHER_SETTING&quot;;
+
+    @ApiOperation(value = &quot;查询系统黑名单配置&quot;)
+    public HttpIpSsoSetting getHttpIpSsoSetting(){
+<span class="nc" id="L49">        Setting s = iSettingService.getById(OTHER_SETTING);</span>
+<span class="nc bnc" id="L50" title="All 4 branches missed.">        if(s != null &amp;&amp; !ZwzNullUtils.isNull(s.getValue())){</span>
+<span class="nc" id="L51">            return new Gson().fromJson(s.getValue(), HttpIpSsoSetting.class);</span>
+        }
+<span class="nc" id="L53">        return null;</span>
+    }
+
+    @Override
+    @ApiOperation(value = &quot;方法执行前过滤&quot;)
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response,@ApiParam(name = &quot;响应的处理器&quot;) Object handler) throws Exception {
+<span class="nc" id="L59">        String ip = ipInfoUtil.getRequestIpAddress(request);</span>
+        // 单IP限流判断
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        if(zwzLoginProperties.getOneLimiting()) {</span>
+<span class="nc" id="L62">            boolean flag1 = redisRaterLimiter.getLimitFlag(ip,zwzLoginProperties.getOneLimitingSize(), zwzLoginProperties.getOneLimitingTime());</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            if (!flag1) {</span>
+<span class="nc" id="L64">                throw new ZwzException(&quot;您的请求过于频繁，请稍后再试！&quot;);</span>
+            }
+        }
+        // 全局限流判断
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        if(zwzLoginProperties.getAllLimiting()){</span>
+<span class="nc" id="L69">            boolean flag2 = redisRaterLimiter.getLimitFlag(&quot;ZWZ_LIMIT_ALL&quot;,zwzLoginProperties.getAllLimitingSize(), zwzLoginProperties.getAllLimitingTime());</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">            if (!flag2) {</span>
+<span class="nc" id="L71">                throw new ZwzException(&quot;系统已达到最大承载量，无法继续提供服务，请稍后再试！&quot;);</span>
+            }
+        }
+        // IP黑名单
+<span class="nc" id="L75">        HttpIpSsoSetting os = getHttpIpSsoSetting();</span>
+<span class="nc bnc" id="L76" title="All 4 branches missed.">        if(os!=null &amp;&amp; !ZwzNullUtils.isNull(os.getBlacklist())){</span>
+<span class="nc" id="L77">            String[] list = os.getBlacklist().split(&quot;\n&quot;);</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">            for(String item : list){</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">                if(Objects.equals(ip,item)) {</span>
+<span class="nc" id="L80">                    throw new ZwzException(&quot;您已被禁止访问该系统，如有疑问请咨询管理员，谢谢！&quot;);</span>
+                }
+            }
+        }
+        // 特定方法限流判断
+        try {
+<span class="nc" id="L86">            Method method = ((HandlerMethod) handler).getMethod();</span>
+<span class="nc" id="L87">            RateLimiter rateLimiter = method.getAnnotation(RateLimiter.class);</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">            if (rateLimiter != null) {</span>
+<span class="nc" id="L89">                boolean flag3 = redisRaterLimiter.getLimitFlag(method.getName(), rateLimiter.limit(), rateLimiter.timeout());</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">                if (!flag3) {</span>
+<span class="nc" id="L91">                    throw new ZwzException(method.getName() + &quot;方法请求超限，请稍后再试&quot;);</span>
+                }
+            }
+<span class="nc" id="L94">        }catch (Exception e){}</span>
+        // 放行至下一个拦截器
+<span class="nc" id="L96">        return true;</span>
+    }
+
+    @Override
+    @ApiOperation(value = &quot;方法执行完后过滤&quot;)
+    public void postHandle(HttpServletRequest request, HttpServletResponse response,Object handler, ModelAndView modelAndView) {
+
+<span class="nc" id="L103">    }</span>
+
+    @Override
+    @ApiOperation(value = &quot;请求返回后过滤&quot;)
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response,Object handler, Exception ex) {
+<span class="nc" id="L108">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

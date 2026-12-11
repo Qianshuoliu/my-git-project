@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MyBatisPlusCodeUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.code</a> &gt; <span class="el_source">MyBatisPlusCodeUtils.java</span></div><h1>MyBatisPlusCodeUtils.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.code;
+
+import cn.hutool.core.date.DateUtil;
+import cn.zwz.basics.code.bean.Entity;
+import cn.zwz.basics.code.bean.Item;
+import cn.hutool.core.util.StrUtil;
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.data.utils.ZwzNullUtils;
+import com.baomidou.mybatisplus.annotation.TableField;
+import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.beetl.core.Configuration;
+import org.beetl.core.GroupTemplate;
+import org.beetl.core.Template;
+import org.beetl.core.resource.ClasspathResourceLoader;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+<span class="nc" id="L26">@Slf4j</span>
+<span class="nc" id="L27">public class MyBatisPlusCodeUtils {</span>
+
+    @ApiOperation(value = &quot;一键产生增删改查代码&quot;)
+    public static void main(String[] args) throws Exception {
+<span class="nc" id="L31">        ClasspathResourceLoader crl = new ClasspathResourceLoader(&quot;/template/&quot;);</span>
+<span class="nc" id="L32">        GroupTemplate gt = new GroupTemplate(crl, Configuration.defaultConfiguration());</span>
+        // 一键产生增删改查代码
+<span class="nc" id="L34">        createNewCode(gt);</span>
+        // 一键移除生成的代码【需要时取消注释】
+        // removeNewCode(className);
+<span class="nc" id="L37">    }</span>
+
+    @ApiModelProperty(value = &quot;类名&quot;)
+    private static final String className = &quot;DynamicTableData&quot;;
+
+    @ApiModelProperty(value = &quot;类备注&quot;)
+    private static final String description = &quot;动态表格值&quot;;
+
+    @ApiModelProperty(value = &quot;作者&quot;)
+    private static final String author = &quot;郑为中&quot;;
+
+    @ApiModelProperty(value = &quot;数据库表前缀&quot;)
+    private static final String tablePre = &quot;a_&quot;;
+
+    @ApiModelProperty(value = &quot;主键类型&quot;)
+    private static final String primaryKeyType = &quot;String&quot;;
+
+    @ApiModelProperty(value = &quot;实体类对应包&quot;)
+    private static final String entityPackage = &quot;cn.zwz.test.entity&quot;;
+
+    @ApiModelProperty(value = &quot;dao对应包&quot;)
+    private static final String daoPackage = &quot;cn.zwz.test.mapper&quot;;
+
+    @ApiModelProperty(value = &quot;service对应包&quot;)
+    private static final String servicePackage = &quot;cn.zwz.test.service&quot;;
+
+    @ApiModelProperty(value = &quot;serviceImpl对应包&quot;)
+    private static final String serviceImplPackage = &quot;cn.zwz.test.serviceimpl&quot;;
+
+    @ApiModelProperty(value = &quot;controller对应包&quot;)
+    private static final String controllerPackage = &quot;cn.zwz.test.controller&quot;;
+
+    @ApiOperation(value = &quot;生成代码&quot;)
+    private static void createNewCode(GroupTemplate gt) throws IOException{
+<span class="nc" id="L71">        Template entityTemplate = gt.getTemplate(&quot;entity.btl&quot;);</span>
+<span class="nc" id="L72">        Template daoTemplate = gt.getTemplate(&quot;mapper.btl&quot;);</span>
+<span class="nc" id="L73">        Template serviceTemplate = gt.getTemplate(&quot;mpService.btl&quot;);</span>
+<span class="nc" id="L74">        Template serviceImplTemplate = gt.getTemplate(&quot;mpServiceImpl.btl&quot;);</span>
+<span class="nc" id="L75">        Template controllerTemplate = gt.getTemplate(&quot;mpController.btl&quot;);</span>
+<span class="nc" id="L76">        Template mapperXmlTemplate = gt.getTemplate(&quot;mapperXml.btl&quot;);</span>
+<span class="nc" id="L77">        Entity entity = new Entity();</span>
+<span class="nc" id="L78">        entity.setEntityPackage(entityPackage);</span>
+<span class="nc" id="L79">        entity.setDaoPackage(daoPackage);</span>
+<span class="nc" id="L80">        entity.setServicePackage(servicePackage);</span>
+<span class="nc" id="L81">        entity.setServiceImplPackage(serviceImplPackage);</span>
+<span class="nc" id="L82">        entity.setControllerPackage(controllerPackage);</span>
+<span class="nc" id="L83">        entity.setAuthor(author);</span>
+<span class="nc" id="L84">        entity.setClassName(name(className, true));</span>
+<span class="nc" id="L85">        entity.setTableName(tablePre+camel2Underline(className));</span>
+<span class="nc" id="L86">        entity.setClassNameLowerCase(name(className, false));</span>
+<span class="nc" id="L87">        entity.setDescription(description);</span>
+<span class="nc" id="L88">        entity.setPrimaryKeyType(primaryKeyType);</span>
+<span class="nc" id="L89">        entity.setActiviti(false);</span>
+<span class="nc" id="L90">        entity.setIsTree(false);</span>
+<span class="nc" id="L91">        OutputStream out = null;</span>
+        /**
+         * 生成实体类代码
+         */
+<span class="nc" id="L95">        entityTemplate.binding(&quot;entity&quot;, entity);</span>
+<span class="nc" id="L96">        String entityRrender = entityTemplate.render();</span>
+<span class="nc" id="L97">        String entityFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(entityPackage) + &quot;/&quot; + className + &quot;.java&quot;;</span>
+<span class="nc" id="L98">        File entityFile = new File(entityFileUrl);</span>
+<span class="nc" id="L99">        File entityDir = entityFile.getParentFile();</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if (!entityDir.exists()) {</span>
+<span class="nc" id="L101">            entityDir.mkdirs();</span>
+        }
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if(!entityFile.exists()){</span>
+            // 若文件存在则不重新生成
+<span class="nc" id="L105">            entityFile.createNewFile();</span>
+<span class="nc" id="L106">            out = new FileOutputStream(entityFile);</span>
+<span class="nc" id="L107">            entityTemplate.renderTo(out);</span>
+        }
+        /**
+         * Dao代码
+         */
+<span class="nc" id="L112">        daoTemplate.binding(&quot;entity&quot;,entity);</span>
+<span class="nc" id="L113">        String daoResult = daoTemplate.render();</span>
+<span class="nc" id="L114">        String daoFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(daoPackage) + &quot;/&quot; +className + &quot;Mapper.java&quot;;</span>
+<span class="nc" id="L115">        File daoFile = new File(daoFileUrl);</span>
+<span class="nc" id="L116">        File daoDir = daoFile.getParentFile();</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">        if (!daoDir.exists()) {</span>
+<span class="nc" id="L118">            daoDir.mkdirs();</span>
+        }
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if(!daoFile.exists()) {</span>
+<span class="nc" id="L121">            daoFile.createNewFile();</span>
+<span class="nc" id="L122">            out = new FileOutputStream(daoFile);</span>
+<span class="nc" id="L123">            daoTemplate.renderTo(out);</span>
+        }
+        /**
+         * Service代码
+         */
+<span class="nc" id="L128">        serviceTemplate.binding(&quot;entity&quot;,entity);</span>
+<span class="nc" id="L129">        String serviceResult = serviceTemplate.render();</span>
+<span class="nc" id="L130">        String serviceFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(servicePackage) + &quot;/I&quot; + className + &quot;Service.java&quot;;</span>
+<span class="nc" id="L131">        File serviceFile = new File(serviceFileUrl);</span>
+<span class="nc" id="L132">        File serviceDir = serviceFile.getParentFile();</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">        if (!serviceDir.exists()) {</span>
+<span class="nc" id="L134">            serviceDir.mkdirs();</span>
+        }
+<span class="nc bnc" id="L136" title="All 2 branches missed.">        if(!serviceFile.exists()) {</span>
+<span class="nc" id="L137">            serviceFile.createNewFile();</span>
+<span class="nc" id="L138">            out = new FileOutputStream(serviceFile);</span>
+<span class="nc" id="L139">            serviceTemplate.renderTo(out);</span>
+        }
+        /**
+         * 生成serviceImpl代码
+         */
+<span class="nc" id="L144">        serviceImplTemplate.binding(&quot;entity&quot;,entity);</span>
+<span class="nc" id="L145">        String serviceImplResult = serviceImplTemplate.render();</span>
+<span class="nc" id="L146">        String serviceImplFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(serviceImplPackage) + &quot;/I&quot; + className + &quot;ServiceImpl.java&quot;;</span>
+<span class="nc" id="L147">        File serviceImplFile = new File(serviceImplFileUrl);</span>
+<span class="nc" id="L148">        File serviceImplDir = serviceImplFile.getParentFile();</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">        if (!serviceImplDir.exists()) {</span>
+<span class="nc" id="L150">            serviceImplDir.mkdirs();</span>
+        }
+<span class="nc bnc" id="L152" title="All 2 branches missed.">        if(!serviceImplFile.exists()) {</span>
+<span class="nc" id="L153">            serviceImplFile.createNewFile();</span>
+<span class="nc" id="L154">            out = new FileOutputStream(serviceImplFile);</span>
+<span class="nc" id="L155">            serviceImplTemplate.renderTo(out);</span>
+        }
+        /**
+         * 生成controller代码
+         */
+<span class="nc" id="L160">        controllerTemplate.binding(&quot;entity&quot;,entity);</span>
+<span class="nc" id="L161">        String controllerResult = controllerTemplate.render();</span>
+<span class="nc" id="L162">        String controllerFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(controllerPackage) + &quot;/&quot; + className + &quot;Controller.java&quot;;</span>
+<span class="nc" id="L163">        File controllerFile = new File(controllerFileUrl);</span>
+<span class="nc" id="L164">        File controllerDir = controllerFile.getParentFile();</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        if (!controllerDir.exists()) {</span>
+<span class="nc" id="L166">            controllerDir.mkdirs();</span>
+        }
+<span class="nc bnc" id="L168" title="All 2 branches missed.">        if(!controllerFile.exists()) {</span>
+<span class="nc" id="L169">            controllerFile.createNewFile();</span>
+<span class="nc" id="L170">            out = new FileOutputStream(controllerFile);</span>
+<span class="nc" id="L171">            controllerTemplate.renderTo(out);</span>
+        }
+        /**
+         * 生成mapperXml代码
+         */
+<span class="nc" id="L176">        mapperXmlTemplate.binding(&quot;entity&quot;,entity);</span>
+<span class="nc" id="L177">        String mapperXmlResult = mapperXmlTemplate.render();</span>
+<span class="nc" id="L178">        String mapperXmlFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/resources/mapper/&quot; + className + &quot;Mapper.xml&quot;;</span>
+<span class="nc" id="L179">        File mapperXmlFile = new File(mapperXmlFileUrl);</span>
+<span class="nc" id="L180">        File mapperXmlDir = mapperXmlFile.getParentFile();</span>
+<span class="nc bnc" id="L181" title="All 2 branches missed.">        if (!mapperXmlDir.exists()) {</span>
+<span class="nc" id="L182">            mapperXmlDir.mkdirs();</span>
+        }
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if(!mapperXmlFile.exists()) {</span>
+<span class="nc" id="L185">            mapperXmlFile.createNewFile();</span>
+<span class="nc" id="L186">            out = new FileOutputStream(mapperXmlFile);</span>
+<span class="nc" id="L187">            mapperXmlTemplate.renderTo(out);</span>
+        }
+        // 关闭流
+<span class="nc bnc" id="L190" title="All 2 branches missed.">        if(out!=null){</span>
+<span class="nc" id="L191">            out.close();</span>
+        }
+<span class="nc" id="L193">        log.info(&quot;【生成代码成功】&quot; + DateUtil.now());</span>
+<span class="nc" id="L194">    }</span>
+
+    @ApiOperation(value = &quot;删除代码&quot;)
+    private static void removeNewCode(String className) {
+<span class="nc" id="L198">        String entityFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(entityPackage) + &quot;/&quot; +className+&quot;.java&quot;;</span>
+<span class="nc" id="L199">        File entityFile = new File(entityFileUrl);</span>
+<span class="nc bnc" id="L200" title="All 2 branches missed.">        if(entityFile.exists()){</span>
+<span class="nc" id="L201">            entityFile.delete();</span>
+        }
+<span class="nc" id="L203">        String daoFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(daoPackage) + &quot;/&quot; +className+&quot;Mapper.java&quot;;</span>
+<span class="nc" id="L204">        File daoFile = new File(daoFileUrl);</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        if(daoFile.exists()){</span>
+<span class="nc" id="L206">            daoFile.delete();</span>
+        }
+
+<span class="nc" id="L209">        String serviceFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(servicePackage) + &quot;/I&quot; +className+&quot;Service.java&quot;;</span>
+<span class="nc" id="L210">        File serviceFile = new File(serviceFileUrl);</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">        if(serviceFile.exists()){</span>
+<span class="nc" id="L212">            serviceFile.delete();</span>
+        }
+
+<span class="nc" id="L215">        String serviceImplFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(serviceImplPackage) + &quot;/I&quot; +className+&quot;ServiceImpl.java&quot;;</span>
+<span class="nc" id="L216">        File serviceImplFile = new File(serviceImplFileUrl);</span>
+<span class="nc bnc" id="L217" title="All 2 branches missed.">        if(serviceImplFile.exists()){</span>
+<span class="nc" id="L218">            serviceImplFile.delete();</span>
+        }
+
+<span class="nc" id="L221">        String controllerFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/java/&quot;+ dotToLine(controllerPackage) + &quot;/&quot; +className+&quot;Controller.java&quot;;</span>
+<span class="nc" id="L222">        File controllerFile = new File(controllerFileUrl);</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">        if(controllerFile.exists()){</span>
+<span class="nc" id="L224">            controllerFile.delete();</span>
+        }
+
+<span class="nc" id="L227">        String mapperXmlFileUrl = System.getProperty(&quot;user.dir&quot;)+&quot;/src/main/resources/mapper/&quot; + className + &quot;Mapper.xml&quot;;</span>
+<span class="nc" id="L228">        File mapperXmlFile = new File(mapperXmlFileUrl);</span>
+<span class="nc bnc" id="L229" title="All 2 branches missed.">        if(mapperXmlFile.exists()){</span>
+<span class="nc" id="L230">            mapperXmlFile.delete();</span>
+        }
+<span class="nc" id="L232">        log.info(&quot;【删除代码成功】&quot; + DateUtil.now());</span>
+<span class="nc" id="L233">    }</span>
+
+    @ApiOperation(value = &quot;点转斜线&quot;)
+    public static String dotToLine(String dotContext){
+<span class="nc" id="L237">        return dotContext.replace(&quot;.&quot;, &quot;/&quot;);</span>
+    }
+
+    @ApiOperation(value = &quot;驼峰法转下划线&quot;)
+    public static String camel2Underline(String camelContext) {
+<span class="nc bnc" id="L242" title="All 2 branches missed.">        if (ZwzNullUtils.isNull(camelContext)) {</span>
+<span class="nc" id="L243">            return &quot;&quot;;</span>
+        }
+<span class="nc bnc" id="L245" title="All 2 branches missed.">        if(Objects.equals(1,camelContext.length())){</span>
+<span class="nc" id="L246">            return camelContext.toLowerCase();</span>
+        }
+<span class="nc" id="L248">        StringBuffer stringBuffer = new StringBuffer();</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">        for(int i = 1; i &lt; camelContext.length(); i ++){</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">            if(Character.isUpperCase(camelContext.charAt(i))){</span>
+<span class="nc" id="L251">                stringBuffer.append(&quot;_&quot; + Character.toLowerCase(camelContext.charAt(i)));</span>
+            }else{
+<span class="nc" id="L253">                stringBuffer.append(camelContext.charAt(i));</span>
+            }
+        }
+<span class="nc" id="L256">        return (camelContext.charAt(0) + stringBuffer.toString()).toLowerCase();</span>
+    }
+
+    @ApiOperation(value = &quot;首字母是否大小写&quot;)
+    public static String name(String classTitle, boolean isFirstUpper){
+<span class="nc bnc" id="L261" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(classTitle)){</span>
+<span class="nc" id="L262">            throw new ZwzException(&quot;类名的长度必须是正数&quot;);</span>
+        }
+<span class="nc bnc" id="L264" title="All 2 branches missed.">        if(Objects.equals(1,classTitle.length())){</span>
+<span class="nc bnc" id="L265" title="All 2 branches missed.">            return isFirstUpper ? classTitle.toUpperCase() : classTitle.toLowerCase();</span>
+        }
+<span class="nc" id="L267">        StringBuffer stringBuffer = new StringBuffer();</span>
+<span class="nc bnc" id="L268" title="All 2 branches missed.">        stringBuffer.append(isFirstUpper ? Character.toUpperCase(classTitle.charAt(0)) : Character.toLowerCase(classTitle.charAt(0)));</span>
+<span class="nc" id="L269">        stringBuffer.append(classTitle.substring(1));</span>
+<span class="nc" id="L270">        return stringBuffer.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

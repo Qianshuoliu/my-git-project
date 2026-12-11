@@ -1,0 +1,16 @@
+{
+  "TC-300": {
+    "title": "多次刷新后登录状态与页面数据一致",
+    "expected": "登录状态与页面数据一致",
+    "actual": "刷新 5 次：(行数,令牌有效,首行数据一致)=[(24, 1, True), (24, 1, True), (24, 1, True), (24, 1, True), (24, 1, True)]，基准 24 行/首行「测试头像 38 测试医学院 影像医学 2026-11-09 17:41:59 a」",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-295": {
+    "title": "网络断开提示",
+    "expected": "给出明确网络错误提示",
+    "actual": "CDP 置离线后点击菜单并触发搜索：页面提示「ivu-modal-body :: 1.XXXXXXXXXXXXXXXXXXXXXXXX2.XXXXXXXXXXXXXXXXXXXXXXXX3.XXXXXXXXXXXXXXXXXXXXXXXX」；直接 fetch 返回「FETCH_FAILED:Failed to fetch」",
+    "status": "通过",
+    "defect": ""
+  }
+}

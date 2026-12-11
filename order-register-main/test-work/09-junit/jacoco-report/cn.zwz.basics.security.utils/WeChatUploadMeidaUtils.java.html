@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WeChatUploadMeidaUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.security.utils</a> &gt; <span class="el_source">WeChatUploadMeidaUtils.java</span></div><h1>WeChatUploadMeidaUtils.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.security.utils;
+
+import com.alibaba.fastjson.JSONObject;
+
+import javax.net.ssl.HttpsURLConnection;
+import java.io.*;
+import java.net.URL;
+
+<span class="nc" id="L9">public class WeChatUploadMeidaUtils {</span>
+    /**
+     * 新增临时素材
+     *
+     * @param fileType
+     * @param filePath
+     * @return
+     * @throws Exception
+     */
+    public static JSONObject UploadMeida(String fileType, String filePath,String token) throws Exception {
+        // 返回结果
+<span class="nc" id="L20">        String result = null;</span>
+<span class="nc" id="L21">        File file = new File(filePath);</span>
+<span class="nc bnc" id="L22" title="All 4 branches missed.">        if (!file.exists() || !file.isFile()) {</span>
+
+<span class="nc" id="L24">            throw new IOException(&quot;文件不存在&quot;);</span>
+        }
+<span class="nc" id="L26">        String uploadTempMaterial_url=&quot;https://qyapi.weixin.qq.com/cgi-bin/media/upload?access_token=ACCESS_TOKEN&amp;type=TYPE&quot;;</span>
+<span class="nc" id="L27">        uploadTempMaterial_url = uploadTempMaterial_url.replace(&quot;ACCESS_TOKEN&quot;, token).replace(&quot;TYPE&quot;, fileType);</span>
+<span class="nc" id="L28">        URL url = new URL(uploadTempMaterial_url);</span>
+<span class="nc" id="L29">        HttpsURLConnection conn = (HttpsURLConnection) url.openConnection();</span>
+<span class="nc" id="L30">        conn.setRequestMethod(&quot;POST&quot;);// 以POST方式提交表单</span>
+<span class="nc" id="L31">        conn.setDoInput(true);</span>
+<span class="nc" id="L32">        conn.setDoOutput(true);</span>
+<span class="nc" id="L33">        conn.setUseCaches(false);// POST方式不能使用缓存</span>
+        // 设置请求头信息
+<span class="nc" id="L35">        conn.setRequestProperty(&quot;Connection&quot;, &quot;Keep-Alive&quot;);</span>
+<span class="nc" id="L36">        conn.setRequestProperty(&quot;Charset&quot;, &quot;UTF-8&quot;);</span>
+        // 设置边界
+<span class="nc" id="L38">        String BOUNDARY = &quot;----------&quot; + System.currentTimeMillis();</span>
+<span class="nc" id="L39">        conn.setRequestProperty(&quot;Content-Type&quot;, &quot;multipart/form-data; boundary=&quot; + BOUNDARY);</span>
+        // 请求正文信息
+        // 第一部分
+<span class="nc" id="L42">        StringBuilder sb = new StringBuilder();</span>
+<span class="nc" id="L43">        sb.append(&quot;--&quot;);// 必须多两条道</span>
+<span class="nc" id="L44">        sb.append(BOUNDARY);</span>
+<span class="nc" id="L45">        sb.append(&quot;\r\n&quot;);</span>
+<span class="nc" id="L46">        sb.append(&quot;Content-Disposition: form-data;name=\&quot;media\&quot;; filename=\&quot;&quot; + file.getName() + &quot;\&quot;\r\n&quot;);</span>
+<span class="nc" id="L47">        sb.append(&quot;Content-Type:application/octet-stream\r\n\r\n&quot;);</span>
+        // 获得输出流
+<span class="nc" id="L49">        OutputStream out = new DataOutputStream(conn.getOutputStream());</span>
+        // 输出表头
+<span class="nc" id="L51">        out.write(sb.toString().getBytes(&quot;UTF-8&quot;));</span>
+        // 文件正文部分
+        // 把文件以流的方式 推送道URL中
+<span class="nc" id="L54">        DataInputStream din = new DataInputStream(new FileInputStream(file));</span>
+<span class="nc" id="L55">        int bytes = 0;</span>
+<span class="nc" id="L56">        byte[] buffer = new byte[1024];</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        while ((bytes = din.read(buffer)) != -1) {</span>
+<span class="nc" id="L58">            out.write(buffer, 0, bytes);</span>
+        }
+<span class="nc" id="L60">        din.close();</span>
+        // 结尾部分
+<span class="nc" id="L62">        byte[] foot = (&quot;\r\n--&quot; + BOUNDARY + &quot;--\r\n&quot;).getBytes(&quot;UTF-8&quot;);// 定义数据最后分割线</span>
+<span class="nc" id="L63">        out.write(foot);</span>
+<span class="nc" id="L64">        out.flush();</span>
+<span class="nc" id="L65">        out.close();</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (HttpsURLConnection.HTTP_OK == conn.getResponseCode()) {</span>
+
+<span class="nc" id="L68">            StringBuffer strbuffer = null;</span>
+<span class="nc" id="L69">            BufferedReader reader = null;</span>
+            try {
+<span class="nc" id="L71">                strbuffer = new StringBuffer();</span>
+<span class="nc" id="L72">                reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));</span>
+<span class="nc" id="L73">                String lineString = null;</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">                while ((lineString = reader.readLine()) != null) {</span>
+<span class="nc" id="L75">                    strbuffer.append(lineString);</span>
+
+                }
+<span class="nc bnc" id="L78" title="All 2 branches missed.">                if (result == null) {</span>
+<span class="nc" id="L79">                    result = strbuffer.toString();</span>
+
+                }
+<span class="nc" id="L82">            } catch (IOException e) {</span>
+
+<span class="nc" id="L84">                e.printStackTrace();</span>
+            } finally {
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                if (reader != null) {</span>
+<span class="nc" id="L87">                    reader.close();</span>
+                }
+            }
+        }
+<span class="nc" id="L91">        JSONObject jsonObject = JSONObject.parseObject(result);</span>
+<span class="nc" id="L92">        return jsonObject;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

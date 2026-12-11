@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SystemLogAspect.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.log</a> &gt; <span class="el_source">SystemLogAspect.java</span></div><h1>SystemLogAspect.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.log;
+
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.http.useragent.UserAgent;
+import cn.hutool.http.useragent.UserAgentUtil;
+import cn.zwz.basics.redis.RedisTemplateHelper;
+import cn.zwz.basics.utils.IpInfoUtil;
+import cn.zwz.basics.utils.ThreadPoolUtil;
+import cn.zwz.data.entity.Log;
+import cn.zwz.data.service.LogService;
+import com.alibaba.fastjson.JSONObject;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.aspectj.lang.JoinPoint;
+import org.aspectj.lang.annotation.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.NamedThreadLocal;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
+
+import javax.servlet.http.HttpServletRequest;
+import java.lang.reflect.Method;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Spring AOP实现日志管理
+ * @author 郑为中
+ */
+@Aspect
+@Component
+<span class="nc" id="L35">@Slf4j</span>
+<span class="nc" id="L36">public class SystemLogAspect {</span>
+
+<span class="nc" id="L38">    private static final ThreadLocal&lt;Date&gt; beginTimeThreadLocal = new NamedThreadLocal&lt;Date&gt;(&quot;ThreadLocal beginTime&quot;);</span>
+
+    @Autowired
+    private LogService logService;
+
+    @Autowired(required = false)
+    private HttpServletRequest request;
+
+    @Autowired
+    private IpInfoUtil ipInfoUtil;
+
+    @Autowired
+    private RedisTemplateHelper redisTemplate;
+
+    private static final String REDIS_USER_PRE = &quot;USER:&quot;;
+
+    private static final String LOG_DES_PRE = &quot;description&quot;;
+
+    private static final String LOG_TYPE_PRE = &quot;type&quot;;
+
+    private static final String LOG_DO_PRE = &quot;doType&quot;;
+
+    @ApiOperation(value = &quot;控制层切点&quot;)
+    @Pointcut(&quot;@annotation(cn.zwz.basics.log.SystemLog)&quot;)
+    public void controllerAspect() {
+
+<span class="nc" id="L64">    }</span>
+
+    @ApiOperation(value = &quot;前置通知&quot;)
+    @Before(&quot;controllerAspect()&quot;)
+    public void doBefore(JoinPoint joinPoint){
+<span class="nc" id="L69">        Date beginTime = new Date();</span>
+<span class="nc" id="L70">        beginTimeThreadLocal.set(beginTime);</span>
+<span class="nc" id="L71">    }</span>
+
+    @ApiOperation(value = &quot;后置通知&quot;)
+    @AfterReturning(&quot;controllerAspect()&quot;)
+    public void after(JoinPoint joinPoint){
+        try {
+<span class="nc" id="L77">            String username = &quot;&quot;;</span>
+<span class="nc" id="L78">            String description = getControllerMethodInfo(joinPoint).get(&quot;description&quot;).toString();</span>
+<span class="nc" id="L79">            int type = (int)getControllerMethodInfo(joinPoint).get(&quot;type&quot;);</span>
+<span class="nc" id="L80">            String doType = getControllerMethodInfo(joinPoint).get(&quot;doType&quot;).toString();</span>
+<span class="nc" id="L81">            Map&lt;String, String[]&gt; logParams = request.getParameterMap();</span>
+<span class="nc" id="L82">            JSONObject logJo = new JSONObject();</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            for (Map.Entry&lt;String, String[]&gt; keyInMap : logParams.entrySet()) {</span>
+<span class="nc" id="L84">                String keyItemInMap = keyInMap.getKey();</span>
+<span class="nc bnc" id="L85" title="All 4 branches missed.">                String paramValue = (keyInMap.getValue() != null &amp;&amp; keyInMap.getValue().length &gt; 0 ? keyInMap.getValue()[0] : &quot;&quot;);</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                logJo.put(keyItemInMap,StrUtil.endWithIgnoreCase(keyInMap.getKey(), &quot;password&quot;) ? &quot;&quot; : paramValue);</span>
+<span class="nc" id="L87">            }</span>
+<span class="nc" id="L88">            Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if(Objects.equals(&quot;anonymousUser&quot;,principal.toString())){</span>
+<span class="nc" id="L90">                return;</span>
+            }
+<span class="nc" id="L92">            String device = &quot;&quot;, isMobile = &quot;PC端&quot;;</span>
+<span class="nc" id="L93">            UserAgent ua = UserAgentUtil.parse(request.getHeader(&quot;user-agent&quot;));</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">            if (ua != null) {</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">                if (ua.isMobile()) {</span>
+<span class="nc" id="L96">                    isMobile = &quot;移动端&quot;;</span>
+                }
+<span class="nc" id="L98">                device = isMobile + &quot; | &quot; + ua.getBrowser().toString() + &quot; &quot; + ua.getVersion() + &quot; | &quot; + ua.getPlatform().toString() + &quot; &quot; + ua.getOs().toString();</span>
+            }
+<span class="nc" id="L100">            UserDetails user = (UserDetails) principal;</span>
+<span class="nc" id="L101">            String str = redisTemplate.get(REDIS_USER_PRE + user.getUsername());</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">            if(str != null) {</span>
+<span class="nc" id="L103">                username = str;</span>
+            } else {
+<span class="nc" id="L105">                username = user.getUsername();</span>
+            }
+<span class="nc" id="L107">            Log log = new Log();</span>
+<span class="nc" id="L108">            log.setUsername(username);</span>
+<span class="nc" id="L109">            log.setName(description);</span>
+<span class="nc" id="L110">            log.setLogType(type);</span>
+<span class="nc" id="L111">            log.setCode(doType);</span>
+<span class="nc" id="L112">            log.setRequestUrl(request.getRequestURI());</span>
+<span class="nc" id="L113">            log.setRequestType(request.getMethod());</span>
+<span class="nc" id="L114">            log.setRequestParam(logJo.toJSONString());</span>
+<span class="nc" id="L115">            log.setIp(ipInfoUtil.getRequestIpAddress(request));</span>
+<span class="nc" id="L116">            log.setDevice(device);</span>
+<span class="nc" id="L117">            log.setIpInfo(ipInfoUtil.getIpCity(request));</span>
+<span class="nc" id="L118">            Long logElapsedTime = System.currentTimeMillis() - beginTimeThreadLocal.get().getTime();</span>
+<span class="nc" id="L119">            log.setCostTime(logElapsedTime.intValue());</span>
+<span class="nc" id="L120">            ThreadPoolUtil.getPool().execute(new SaveSystemLogThread(log, logService));</span>
+<span class="nc" id="L121">        } catch (Exception e) {</span>
+<span class="nc" id="L122">            log.error(&quot;日志异常&quot;, e);</span>
+<span class="nc" id="L123">        }</span>
+<span class="nc" id="L124">    }</span>
+
+    @ApiOperation(value = &quot;保存日志&quot;)
+    private static class SaveSystemLogThread implements Runnable {
+
+        private Log log;
+        private LogService logService;
+
+<span class="nc" id="L132">        public SaveSystemLogThread(Log esLog, LogService logService) {</span>
+<span class="nc" id="L133">            this.log = esLog;</span>
+<span class="nc" id="L134">            this.logService = logService;</span>
+<span class="nc" id="L135">        }</span>
+
+        @Override
+        public void run() {
+<span class="nc" id="L139">            logService.save(log);</span>
+<span class="nc" id="L140">        }</span>
+    }
+
+    public static Map&lt;String, Object&gt; getControllerMethodInfo(JoinPoint aopLogPoint) throws Exception{
+<span class="nc" id="L144">        Map&lt;String, Object&gt; map = new HashMap&lt;String, Object&gt;(16);</span>
+<span class="nc" id="L145">        Method[] methods = Class.forName(aopLogPoint.getTarget().getClass().getName()).getMethods();</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">        for(Method method : methods) {</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">            if(!Objects.equals(aopLogPoint.getSignature().getName(),method.getName())) {</span>
+<span class="nc" id="L148">                continue;</span>
+            }
+<span class="nc" id="L150">            Class[] aopLogClass = method.getParameterTypes();</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">            if(aopLogClass.length != aopLogPoint.getArgs().length) {</span>
+<span class="nc" id="L152">                continue;</span>
+            }
+<span class="nc" id="L154">            map.put(LOG_DO_PRE, method.getAnnotation(SystemLog.class).doType());</span>
+<span class="nc" id="L155">            map.put(LOG_DES_PRE, method.getAnnotation(SystemLog.class).about());</span>
+<span class="nc" id="L156">            map.put(LOG_TYPE_PRE, method.getAnnotation(SystemLog.class).type().ordinal());</span>
+        }
+<span class="nc" id="L158">        return map;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

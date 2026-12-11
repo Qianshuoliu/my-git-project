@@ -1,0 +1,107 @@
+{
+  "TC-235": {
+    "title": "正常图片上传",
+    "expected": "上传成功",
+    "actual": "返回：http://127.0.0.1:8080/zwz/file/view/2119747075313897472；a_file 记录 id=897472 name=qa_normal.png size=172053",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-236": {
+    "title": "超大文件上传",
+    "expected": "拒绝或提示文件过大",
+    "actual": "上传 51MB 文件（application.yml 限制 50MB）返回 HTTP 200 但响应体为空，未写入 a_file，即被容器拒绝；无「文件过大」提示文案",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-237": {
+    "title": "空文件上传",
+    "expected": "提示文件为空",
+    "actual": "上传 0 字节文件返回 OK 并写入 a_file（size=0），无「文件为空」校验（BUG-035）",
+    "status": "失败",
+    "defect": "BUG-035"
+  },
+  "TC-238": {
+    "title": "非法扩展名上传",
+    "expected": "拒绝上传",
+    "actual": "上传 qa_evil.jsp（application/octet-stream）返回 OK 并入库，接口无扩展名白名单（复用 BUG-020）",
+    "status": "失败",
+    "defect": "BUG-020"
+  },
+  "TC-239": {
+    "title": "图片预览",
+    "expected": "预览正常",
+    "actual": "通过 /zwz/file/view/897472 访问返回 HTTP 200、Content-Type=image/png、172053 字节；接口返回的完整 URL 为 http://127.0.0.1:8080/...（前端代理端口）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-240": {
+    "title": "文件删除",
+    "expected": "删除成功",
+    "actual": "返回：OK；a_file 剩余 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-241": {
+    "title": "文件重命名",
+    "expected": "重命名成功",
+    "actual": "返回：OK；库中 name=重命名后.png key=qa_renamed_d7c521.png",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-242": {
+    "title": "文件复制",
+    "expected": "复制成功",
+    "actual": "返回：OK；a_file 记录数 18→19",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-243": {
+    "title": "不存在文件访问",
+    "expected": "返回 404/明确提示",
+    "actual": "访问不存在的文件 id 返回 HTTP 200 + 空响应体，既非 404 也无错误提示（BUG-035）",
+    "status": "失败",
+    "defect": "BUG-035"
+  },
+  "TC-244": {
+    "title": "导出科室",
+    "expected": "生成 Excel",
+    "actual": "科室页 index.vue:297 调用 iView `$refs.table.exportCsv`，产出为 CSV 文本（非 .xlsx）",
+    "status": "失败",
+    "defect": "BUG-021"
+  },
+  "TC-245": {
+    "title": "导出医生",
+    "expected": "生成 Excel",
+    "actual": "医生页 index.vue:309 调用 exportCsv，下载文件名「导出结果.csv」（TC-084 已实测 5019 字节）",
+    "status": "失败",
+    "defect": "BUG-021"
+  },
+  "TC-246": {
+    "title": "导出订单",
+    "expected": "生成 Excel",
+    "actual": "我的挂号/预约挂号/医生放号三个页面均无导出入口，订单导出未实现（BUG-036）",
+    "status": "失败",
+    "defect": "BUG-036"
+  },
+  "TC-247": {
+    "title": "导出空数据",
+    "expected": "导出空表",
+    "actual": "iView exportCsv 对空 data 仅输出表头行（含 UTF-8 BOM），不报错；属前端行为，未单独实现空态判断",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-248": {
+    "title": "中文文件名",
+    "expected": "正常处理",
+    "actual": "上传「测试图片_中文名.png」返回：http://127.0.0.1:8080/zwz/file/view/2119747081483718656；库中 name=测试图片_中文名.png，存储 key=3692fbe3488c446f9f336a93ae166535.png",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-249": {
+    "title": "重复文件名",
+    "expected": "自动重命名或覆盖（记录实际行为）",
+    "actual": "两次上传同名文件均成功；存储 key 分别 123c9f74921e42ce / f816f22e00e649be（renamePic 用 UUID 重命名，不覆盖）",
+    "status": "通过",
+    "defect": ""
+  }
+}

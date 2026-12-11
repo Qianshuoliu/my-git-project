@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ZwzWxNoticeUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.security.utils</a> &gt; <span class="el_source">ZwzWxNoticeUtils.java</span></div><h1>ZwzWxNoticeUtils.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.security.utils;
+
+import cn.zwz.data.utils.ZwzNullUtils;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 企微消息发送工具类
+ * @author 郑为中
+ */
+<span class="nc" id="L17">public class ZwzWxNoticeUtils {</span>
+
+    private static final String BASE_URL = &quot;https://qyapi.weixin.qq.com/cgi-bin/message/send?access_token=&quot;;
+
+    private static final String USER_ID_ERR = &quot;81013&quot;;
+
+    @ApiModelProperty(value = &quot;朗世企业ID&quot;)
+    public static final String YH_CORPID = &quot;wwf94bb44e76e308f8&quot;;
+
+    /**
+     * 发送文本消息
+     * @param userId 微信ID
+     * @param content 内容
+     */
+    public static String sendInputMessage(int company,String userId,String content,String token){
+<span class="nc bnc" id="L32" title="All 4 branches missed.">        if(content == null || ZwzNullUtils.isNull(content)) {</span>
+<span class="nc" id="L33">            return &quot;NULL&quot;;</span>
+        }
+
+<span class="nc" id="L36">        String json = JSON.toJSONString(new ZwzWeChatNoticeInput(userId,&quot;text&quot;,YH_CORPID,new ZwzWeChatNoticeInputItem(content),0,1));</span>
+<span class="nc" id="L37">        String s= WeiChatUtils.httpsRequest(BASE_URL + token,&quot;POST&quot;,json);</span>
+<span class="nc" id="L38">        System.out.println(s);</span>
+<span class="nc" id="L39">        JSONObject ans1 = JSONObject.parseObject(s);</span>
+<span class="nc" id="L40">        String jsonStr2 = ans1.getString(&quot;errcode&quot;);</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if(jsonStr2.equals(&quot;0&quot;)){</span>
+<span class="nc" id="L42">            return ans1.getString(&quot;msgid&quot;);</span>
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        } else if(jsonStr2.equals(&quot;81013&quot;)) {</span>
+<span class="nc" id="L44">            return USER_ID_ERR;</span>
+        }
+<span class="nc" id="L46">        return &quot;FAIL&quot;;</span>
+    }
+
+    /**
+     * 企微上传文件
+     * @param path 文件路径
+     * @param fileType 文件类型 image file
+     * @return
+     */
+    public static String uploadWeChatFile(String path, String fileType,String token) {
+        try {
+<span class="nc" id="L57">            JSONObject jsonObject = WeChatUploadMeidaUtils.UploadMeida(fileType,path,token);</span>
+<span class="nc" id="L58">            System.out.println(jsonObject.toJSONString());</span>
+<span class="nc" id="L59">            String errcode = jsonObject.getString(&quot;errcode&quot;);</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">            if(errcode.equals(&quot;0&quot;)) {</span>
+<span class="nc" id="L61">                System.out.println(&quot;文件上传成功&quot;);</span>
+<span class="nc" id="L62">                System.out.println(jsonObject.getString(&quot;media_id&quot;));</span>
+<span class="nc" id="L63">                return jsonObject.getString(&quot;media_id&quot;);</span>
+            }
+<span class="nc" id="L65">            return &quot;文件上传失败&quot;;</span>
+<span class="nc" id="L66">        } catch (Exception e) {</span>
+<span class="nc" id="L67">            return &quot;文件上传失败&quot;;</span>
+        }
+    }
+
+    /**
+     * 发送图片消息
+     * @param userId 用户微信ID
+     * @param mediaId 文件微信ID
+     * @return
+     */
+    public static String sendImageMessage(int company,String userId,String mediaId,String token) {
+<span class="nc" id="L78">        ZwzWeiChatNoticeImage image = new ZwzWeiChatNoticeImage(userId,&quot;image&quot;,YH_CORPID,new ZwzWeChatNoticeImageItem(mediaId),0,1);</span>
+<span class="nc" id="L79">        String json = JSON.toJSONString(image);</span>
+<span class="nc" id="L80">        String s= WeiChatUtils.httpsRequest(BASE_URL + token,&quot;POST&quot;,json);</span>
+<span class="nc" id="L81">        JSONObject ans1 = JSONObject.parseObject(s);</span>
+<span class="nc" id="L82">        String errcode = ans1.getString(&quot;errcode&quot;);</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        if(errcode.equals(&quot;0&quot;)){</span>
+<span class="nc" id="L84">            return ans1.getString(&quot;msgid&quot;);</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        } else if(errcode.equals(&quot;81013&quot;)) {</span>
+<span class="nc" id="L86">            return USER_ID_ERR;</span>
+        }
+<span class="nc" id="L88">        return &quot;FAIL&quot;;</span>
+    }
+
+    /**
+     * 发送视频消息
+     * @param userId 用户微信ID
+     * @param mediaId 文件微信ID
+     * @return
+     */
+    public static String sendVideoMessage(int company,String userId,String mediaId,String title,String description,String token) {
+<span class="nc" id="L98">        ZwzWeiChatNoticeVideo video = new ZwzWeiChatNoticeVideo(userId,&quot;video&quot;,YH_CORPID,new ZwzWeChatNoticeVideoItem(mediaId,title,description),0,1);</span>
+<span class="nc" id="L99">        String json = JSON.toJSONString(video);</span>
+<span class="nc" id="L100">        String s= WeiChatUtils.httpsRequest(BASE_URL + token,&quot;POST&quot;,json);</span>
+<span class="nc" id="L101">        JSONObject ans1 = JSONObject.parseObject(s);</span>
+<span class="nc" id="L102">        String errcode = ans1.getString(&quot;errcode&quot;);</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if(errcode.equals(&quot;0&quot;)){</span>
+<span class="nc" id="L104">            return ans1.getString(&quot;msgid&quot;);</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        } else if(errcode.equals(&quot;81013&quot;)) {</span>
+<span class="nc" id="L106">            return USER_ID_ERR;</span>
+        }
+<span class="nc" id="L108">        return &quot;FAIL&quot;;</span>
+    }
+
+    /**
+     * 发送文件消息
+     * @param userId 用户微信ID
+     * @param mediaId 文件微信ID
+     * @return
+     */
+    public static String sendFileMessage(int company,String userId,String mediaId,String token) {
+<span class="nc" id="L118">        ZwzWeiChatNoticeFile file = new ZwzWeiChatNoticeFile(userId,&quot;file&quot;,YH_CORPID,new ZwzWeChatNoticeFileItem(mediaId),0,1);</span>
+<span class="nc" id="L119">        String json = JSON.toJSONString(file);</span>
+<span class="nc" id="L120">        String s= WeiChatUtils.httpsRequest(BASE_URL + token,&quot;POST&quot;,json);</span>
+<span class="nc" id="L121">        JSONObject ans1 = JSONObject.parseObject(s);</span>
+<span class="nc" id="L122">        String errcode = ans1.getString(&quot;errcode&quot;);</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        if(errcode.equals(&quot;0&quot;)){</span>
+<span class="nc" id="L124">            return ans1.getString(&quot;msgid&quot;);</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        } else if(errcode.equals(&quot;81013&quot;)) {</span>
+<span class="nc" id="L126">            return USER_ID_ERR;</span>
+        }
+<span class="nc" id="L128">        return &quot;FAIL&quot;;</span>
+    }
+
+    /**
+     * 发送文本卡片消息
+     * @param userId 用户微信ID
+     * @return
+     */
+    public static String sendTextCardMessage(int company,String userId,String title,String description,String url,String btntxt,String token) {
+<span class="nc" id="L137">        ZwzWeiChatNoticeTextCard file = new ZwzWeiChatNoticeTextCard(userId,&quot;textcard&quot;,YH_CORPID,new ZwzWeChatNoticeTextCardItem(title,description,url,btntxt),0,1);</span>
+<span class="nc" id="L138">        String json = JSON.toJSONString(file);</span>
+<span class="nc" id="L139">        String s= WeiChatUtils.httpsRequest(BASE_URL + token,&quot;POST&quot;,json);</span>
+<span class="nc" id="L140">        JSONObject ans1 = JSONObject.parseObject(s);</span>
+<span class="nc" id="L141">        String errcode = ans1.getString(&quot;errcode&quot;);</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">        if(errcode.equals(&quot;0&quot;)){</span>
+<span class="nc" id="L143">            return ans1.getString(&quot;msgid&quot;);</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">        } else if(errcode.equals(&quot;81013&quot;)) {</span>
+<span class="nc" id="L145">            return USER_ID_ERR;</span>
+        }
+<span class="nc" id="L147">        return &quot;FAIL&quot;;</span>
+    }
+
+    /**
+     * 发送图文消息
+     * @param userId 用户微信ID
+     * @return
+     */
+    public static String sendTuWenMessage(String userId,String title,String description,String url,String picUrl,String token) {
+<span class="nc" id="L156">        List&lt;ZwzWeChatNoticeTuWenItemValue&gt; tuWenList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L157">        tuWenList.add(new ZwzWeChatNoticeTuWenItemValue(title, description, url, picUrl));</span>
+<span class="nc" id="L158">        ZwzWeChatNoticeTuWen file = new ZwzWeChatNoticeTuWen(userId,&quot;news&quot;,&quot;1000002&quot;,new ZwzWeChatNoticeTuWenItem(tuWenList),0,1);</span>
+<span class="nc" id="L159">        String json = JSON.toJSONString(file);</span>
+<span class="nc" id="L160">        String s= WeiChatUtils.httpsRequest(BASE_URL + token,&quot;POST&quot;,json);</span>
+<span class="nc" id="L161">        JSONObject ans1 = JSONObject.parseObject(s);</span>
+<span class="nc" id="L162">        String errcode = ans1.getString(&quot;errcode&quot;);</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">        if(errcode.equals(&quot;0&quot;)){</span>
+<span class="nc" id="L164">            return ans1.getString(&quot;msgid&quot;);</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        } else if(errcode.equals(&quot;81013&quot;)) {</span>
+<span class="nc" id="L166">            return USER_ID_ERR;</span>
+        }
+<span class="nc" id="L168">        return &quot;FAIL&quot;;</span>
+    }
+
+    /**
+     * 发送Markdown消息
+     * @param userId 微信ID
+     * @param content 内容
+     */
+    public static String sendMarkdownMessage(int company,String userId,String content,String token){
+<span class="nc bnc" id="L177" title="All 4 branches missed.">        if(content == null || ZwzNullUtils.isNull(content)) {</span>
+<span class="nc" id="L178">            return &quot;NULL&quot;;</span>
+        }
+<span class="nc" id="L180">        String json = JSON.toJSONString(new ZwzWeChatNoticeMarkdown(userId,&quot;markdown&quot;,YH_CORPID,new ZwzWeChatNoticeMarkdownItem(content),0,1));</span>
+<span class="nc" id="L181">        String s= WeiChatUtils.httpsRequest(BASE_URL + token,&quot;POST&quot;,json);</span>
+<span class="nc" id="L182">        System.out.println(s);</span>
+<span class="nc" id="L183">        JSONObject ans1 = JSONObject.parseObject(s);</span>
+<span class="nc" id="L184">        String jsonStr2 = ans1.getString(&quot;errcode&quot;);</span>
+<span class="nc bnc" id="L185" title="All 2 branches missed.">        if(jsonStr2.equals(&quot;0&quot;)){</span>
+<span class="nc" id="L186">            return ans1.getString(&quot;msgid&quot;);</span>
+<span class="nc bnc" id="L187" title="All 2 branches missed.">        } else if(jsonStr2.equals(&quot;81013&quot;)) {</span>
+<span class="nc" id="L188">            return USER_ID_ERR;</span>
+        }
+<span class="nc" id="L190">        return &quot;FAIL&quot;;</span>
+    }
+
+    /**
+     * Markdown消息B类
+     */
+<span class="nc bnc" id="L196" title="All 42 branches missed.">    @Data</span>
+<span class="nc" id="L197">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeMarkdown {
+<span class="nc" id="L199">        private String touser;</span>
+<span class="nc" id="L200">        private String msgtype;</span>
+<span class="nc" id="L201">        private String agentid;</span>
+<span class="nc" id="L202">        private ZwzWeChatNoticeMarkdownItem markdown;</span>
+<span class="nc" id="L203">        private int safe;</span>
+<span class="nc" id="L204">        private int enable_duplicate_check;</span>
+    }
+
+    /**
+     * Markdown消息A类
+     */
+<span class="nc bnc" id="L210" title="All 14 branches missed.">    @Data</span>
+<span class="nc" id="L211">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeMarkdownItem {
+<span class="nc" id="L213">        private String content;</span>
+    }
+
+    /**
+     * 图文消息B类
+     */
+<span class="nc bnc" id="L219" title="All 42 branches missed.">    @Data</span>
+<span class="nc" id="L220">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeTuWen {
+<span class="nc" id="L222">        private String touser;</span>
+<span class="nc" id="L223">        private String msgtype;</span>
+<span class="nc" id="L224">        private String agentid;</span>
+<span class="nc" id="L225">        private ZwzWeChatNoticeTuWenItem news;</span>
+<span class="nc" id="L226">        private int safe;</span>
+<span class="nc" id="L227">        private int enable_duplicate_check;</span>
+    }
+
+    /**
+     * 图文消息A类
+     */
+<span class="nc bnc" id="L233" title="All 14 branches missed.">    @Data</span>
+<span class="nc" id="L234">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeTuWenItem {
+<span class="nc" id="L236">        private List&lt;ZwzWeChatNoticeTuWenItemValue&gt; articles;</span>
+    }
+
+    /**
+     * 图文消息A类
+     */
+<span class="nc bnc" id="L242" title="All 38 branches missed.">    @Data</span>
+<span class="nc" id="L243">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeTuWenItemValue {
+<span class="nc" id="L245">        private String title;</span>
+<span class="nc" id="L246">        private String description;</span>
+<span class="nc" id="L247">        private String url;</span>
+<span class="nc" id="L248">        private String picurl;</span>
+    }
+
+    /**
+     * 文本卡片消息B类
+     */
+<span class="nc bnc" id="L254" title="All 42 branches missed.">    @Data</span>
+<span class="nc" id="L255">    @AllArgsConstructor</span>
+    private static class ZwzWeiChatNoticeTextCard {
+<span class="nc" id="L257">        private String touser;</span>
+<span class="nc" id="L258">        private String msgtype;</span>
+<span class="nc" id="L259">        private String agentid;</span>
+<span class="nc" id="L260">        private ZwzWeChatNoticeTextCardItem textcard;</span>
+<span class="nc" id="L261">        private int safe;</span>
+<span class="nc" id="L262">        private int enable_duplicate_check;</span>
+    }
+
+    /**
+     * 文本卡片消息A类
+     */
+<span class="nc bnc" id="L268" title="All 38 branches missed.">    @Data</span>
+<span class="nc" id="L269">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeTextCardItem {
+<span class="nc" id="L271">        private String title;</span>
+<span class="nc" id="L272">        private String description;</span>
+<span class="nc" id="L273">        private String url;</span>
+<span class="nc" id="L274">        private String btntxt;</span>
+    }
+
+    /**
+     * 文件消息B类
+     */
+<span class="nc bnc" id="L280" title="All 42 branches missed.">    @Data</span>
+<span class="nc" id="L281">    @AllArgsConstructor</span>
+    private static class ZwzWeiChatNoticeFile {
+<span class="nc" id="L283">        private String touser;</span>
+<span class="nc" id="L284">        private String msgtype;</span>
+<span class="nc" id="L285">        private String agentid;</span>
+<span class="nc" id="L286">        private ZwzWeChatNoticeFileItem file;</span>
+<span class="nc" id="L287">        private int safe;</span>
+<span class="nc" id="L288">        private int enable_duplicate_check;</span>
+    }
+
+    /**
+     * 文件消息A类
+     */
+<span class="nc bnc" id="L294" title="All 14 branches missed.">    @Data</span>
+<span class="nc" id="L295">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeFileItem {
+<span class="nc" id="L297">        private String media_id;</span>
+    }
+
+    /**
+     * 视频消息B类
+     */
+<span class="nc bnc" id="L303" title="All 42 branches missed.">    @Data</span>
+<span class="nc" id="L304">    @AllArgsConstructor</span>
+    private static class ZwzWeiChatNoticeVideo {
+<span class="nc" id="L306">        private String touser;</span>
+<span class="nc" id="L307">        private String msgtype;</span>
+<span class="nc" id="L308">        private String agentid;</span>
+<span class="nc" id="L309">        private ZwzWeChatNoticeVideoItem video;</span>
+<span class="nc" id="L310">        private int safe;</span>
+<span class="nc" id="L311">        private int enable_duplicate_check;</span>
+    }
+
+    /**
+     * 视频消息A类
+     */
+<span class="nc bnc" id="L317" title="All 30 branches missed.">    @Data</span>
+<span class="nc" id="L318">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeVideoItem {
+<span class="nc" id="L320">        private String media_id;</span>
+<span class="nc" id="L321">        private String title;</span>
+<span class="nc" id="L322">        private String description;</span>
+    }
+
+    /**
+     * 图片消息B类
+     */
+<span class="nc bnc" id="L328" title="All 42 branches missed.">    @Data</span>
+<span class="nc" id="L329">    @AllArgsConstructor</span>
+    private static class ZwzWeiChatNoticeImage {
+<span class="nc" id="L331">        private String touser;</span>
+<span class="nc" id="L332">        private String msgtype;</span>
+<span class="nc" id="L333">        private String agentid;</span>
+<span class="nc" id="L334">        private ZwzWeChatNoticeImageItem image;</span>
+<span class="nc" id="L335">        private int safe;</span>
+<span class="nc" id="L336">        private int enable_duplicate_check;</span>
+    }
+
+    /**
+     * 图片消息A类
+     */
+<span class="nc bnc" id="L342" title="All 14 branches missed.">    @Data</span>
+<span class="nc" id="L343">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeImageItem {
+<span class="nc" id="L345">        private String media_id;</span>
+    }
+
+    /**
+     * 普通文本B类
+     */
+<span class="nc bnc" id="L351" title="All 42 branches missed.">    @Data</span>
+<span class="nc" id="L352">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeInput {
+<span class="nc" id="L354">        private String touser;</span>
+<span class="nc" id="L355">        private String msgtype;</span>
+<span class="nc" id="L356">        private String agentid;</span>
+<span class="nc" id="L357">        private ZwzWeChatNoticeInputItem text;</span>
+<span class="nc" id="L358">        private int safe;</span>
+<span class="nc" id="L359">        private int enable_duplicate_check;</span>
+    }
+
+    /**
+     * 普通文本A类
+     */
+<span class="nc bnc" id="L365" title="All 14 branches missed.">    @Data</span>
+<span class="nc" id="L366">    @AllArgsConstructor</span>
+    private static class ZwzWeChatNoticeInputItem {
+<span class="nc" id="L368">        private String content;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

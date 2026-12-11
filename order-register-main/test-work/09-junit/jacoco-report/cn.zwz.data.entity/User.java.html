@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>User.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.entity</a> &gt; <span class="el_source">User.java</span></div><h1>User.java</h1><pre class="source lang-java linenums">package cn.zwz.data.entity;
+
+import cn.zwz.basics.baseClass.ZwzBaseEntity;
+import cn.zwz.basics.parameter.CommonConstant;
+import cn.zwz.data.vo.PermissionDTO;
+import cn.zwz.data.vo.RoleDTO;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+import lombok.experimental.Accessors;
+import org.hibernate.annotations.DynamicInsert;
+import org.hibernate.annotations.DynamicUpdate;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.Table;
+import javax.persistence.Transient;
+import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
+import java.util.Date;
+import java.util.List;
+
+/**
+ * @author 郑为中
+ */
+<span class="nc bnc" id="L31" title="All 142 branches missed.">@Data</span>
+@Accessors(chain = true)
+@Entity
+@DynamicInsert
+@DynamicUpdate
+@Table(name = &quot;a_user&quot;)
+@TableName(&quot;a_user&quot;)
+@ApiModel(value = &quot;用户&quot;)
+public class User extends ZwzBaseEntity {
+
+    private static final long serialVersionUID = 1L;
+
+    @ApiModelProperty(value = &quot;姓名&quot;)
+    @NotNull(message = &quot;姓名不能为空&quot;)
+    @Size(max = 20, message = &quot;姓名长度不能超过20&quot;)
+<span class="nc" id="L46">    private String nickname;</span>
+
+    @ApiModelProperty(value = &quot;账号&quot;)
+    @Column(unique = true, nullable = false)
+    @Pattern(regexp = &quot;^[a-zA-Z0-9_\\u4e00-\\u9fa5]{4,16}$&quot;, message = &quot;账号长度不合法&quot;)
+<span class="nc" id="L51">    private String username;</span>
+
+    @ApiModelProperty(value = &quot;密码&quot;)
+    @NotNull(message = &quot;密码不能为空&quot;)
+<span class="nc" id="L55">    private String password;</span>
+
+    @ApiModelProperty(value = &quot;密码强度&quot;)
+    @Column(length = 2)
+<span class="nc" id="L59">    private String passStrength;</span>
+
+    @ApiModelProperty(value = &quot;手机号&quot;)
+    @Pattern(regexp = &quot;^[1][3,4,5,6,7,8,9][0-9]{9}$&quot;, message = &quot;手机号格式错误&quot;)
+<span class="nc" id="L63">    private String mobile;</span>
+
+    @ApiModelProperty(value = &quot;部门ID&quot;)
+<span class="nc" id="L66">    private String departmentId;</span>
+
+    @ApiModelProperty(value = &quot;部门&quot;)
+<span class="nc" id="L69">    private String departmentTitle;</span>
+
+    @ApiModelProperty(value = &quot;邮箱&quot;)
+    @Pattern(regexp = &quot;^(([^&lt;&gt;()\\[\\]\\\\.,;:\\s@\&quot;]+(\\.[^&lt;&gt;()\\[\\]\\\\.,;:\\s@\&quot;]+)*)|(\&quot;.+\&quot;))@((\\[[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}])|(([a-zA-Z\\-0-9]+\\.)+[a-zA-Z]{2,}))$&quot;, message = &quot;邮箱格式错误&quot;)
+<span class="nc" id="L73">    private String email;</span>
+
+    @ApiModelProperty(value = &quot;性别&quot;)
+<span class="nc" id="L76">    private String sex;</span>
+
+    @ApiModelProperty(value = &quot;区县&quot;)
+<span class="nc" id="L79">    private String address;</span>
+
+    @ApiModelProperty(value = &quot;用户类型&quot;)
+<span class="nc" id="L82">    private Integer type;</span>
+
+    @ApiModelProperty(value = &quot;个人门户&quot;)
+<span class="nc" id="L85">    private String myDoor;</span>
+
+<span class="nc" id="L87">    @ApiModelProperty(value = &quot;启用状态&quot;)</span>
+<span class="nc" id="L88">    private Integer status = CommonConstant.USER_STATUS_NORMAL;</span>
+
+<span class="nc" id="L90">    @ApiModelProperty(value = &quot;头像&quot;)</span>
+<span class="nc" id="L91">    private String avatar = CommonConstant.USER_DEFAULT_AVATAR;</span>
+
+    @Transient
+    @TableField(exist=false)
+    @ApiModelProperty(value = &quot;是否默认角色&quot;)
+<span class="nc" id="L96">    private Integer defaultRole;</span>
+
+    @Transient
+    @TableField(exist=false)
+    @ApiModelProperty(value = &quot;用户拥有的菜单列表&quot;)
+<span class="nc" id="L101">    private List&lt;PermissionDTO&gt; permissions;</span>
+
+    @Transient
+    @TableField(exist=false)
+    @ApiModelProperty(value = &quot;用户拥有的角色列表&quot;)
+<span class="nc" id="L106">    private List&lt;RoleDTO&gt; roles;</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

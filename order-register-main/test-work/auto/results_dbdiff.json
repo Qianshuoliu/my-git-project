@@ -1,0 +1,138 @@
+{
+  "checks": [
+    {
+      "id": "DC-01",
+      "name": "已取消但号源仍被占用（status=1 且 order_flag=1）",
+      "value": 1,
+      "pass": false,
+      "sql": "select count(*) from a_hospital_order o join a_doctor_scheduling s on s.id = o.order_id where o.status = 1 and s.order_flag = 1",
+      "note": "取消应恢复号源；>0 说明 BUG-001 回退"
+    },
+    {
+      "id": "DC-02",
+      "name": "未取消但号源被释放（status=0 且 order_flag=0）",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_hospital_order o join a_doctor_scheduling s on s.id = o.order_id where o.status = 0 and s.order_flag = 0",
+      "note": ">0 说明订单在途却号源可被抢，存在重复预约风险"
+    },
+    {
+      "id": "DC-03",
+      "name": "同一号源存在多条在途订单（超卖残留）",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from ( select order_id from a_hospital_order where status = 0 group by order_id having count(*) > 1 ) t",
+      "note": "BUG-002 修复后应恒为 0"
+    },
+    {
+      "id": "DC-04",
+      "name": "订单金额与医生挂号费不一致",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_hospital_order o join a_doctor d on d.id = o.doctor_id where o.money_data <> d.order_money",
+      "note": "金额应在下单时快照医生当时费用；不等需确认是否为调价历史"
+    },
+    {
+      "id": "DC-05",
+      "name": "孤儿订单（order_id 指向不存在的号源）",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_hospital_order o left join a_doctor_scheduling s on s.id = o.order_id where s.id is null",
+      "note": "BUG-022：删除医生/号源未处理关联订单会持续累积"
+    },
+    {
+      "id": "DC-06",
+      "name": "订单状态取值非法（status 不在 0/1）",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_hospital_order where status not in (0,1)",
+      "note": "BUG-026：无枚举约束"
+    },
+    {
+      "id": "DC-07",
+      "name": "付款标记取值非法（money_flag 不在 0/1）",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_hospital_order where money_flag not in (0,1)",
+      "note": "BUG-026"
+    },
+    {
+      "id": "DC-08",
+      "name": "同医生+日期+时段存在重复排号",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from ( select doctor_id, date, step, number from a_doctor_scheduling group by doctor_id, date, step, number having count(*) > 1 ) t",
+      "note": "BUG-023：放号未去重，表无唯一索引"
+    },
+    {
+      "id": "DC-09",
+      "name": "号源日期格式非法",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_doctor_scheduling where date not like '____-__-__'",
+      "note": "BUG-018 同型问题"
+    },
+    {
+      "id": "DC-10",
+      "name": "号源 order_flag 取值非法",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_doctor_scheduling where order_flag not in (0,1)",
+      "note": ""
+    },
+    {
+      "id": "DC-11",
+      "name": "用户角色指向不存在的用户",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_user_role ur left join a_user u on u.id = ur.user_id where u.id is null",
+      "note": ""
+    },
+    {
+      "id": "DC-12",
+      "name": "ROLE_ADMIN 用户数（应为极少数，异常增大说明越权赋权）",
+      "value": 2,
+      "pass": true,
+      "sql": "select count(*) from a_user_role ur join a_role r on r.id = ur.role_id where r.name = 'ROLE_ADMIN'",
+      "note": "人工确认：当前为 1~2 个属正常"
+    },
+    {
+      "id": "DC-13",
+      "name": "已删除用户仍持有角色",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_user_role ur join a_user u on u.id = ur.user_id where u.del_flag <> 0",
+      "note": ""
+    },
+    {
+      "id": "DC-14",
+      "name": "留言内容超出字段长度（varchar(255)）",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_message_board where char_length(content) > 255",
+      "note": "BUG-027：注解写 1024、库仅 255，超长时接口 200 空体"
+    },
+    {
+      "id": "DC-15",
+      "name": "新闻缺少标题或描述",
+      "value": 0,
+      "pass": true,
+      "sql": "select count(*) from a_hospital_news where new_title is null or new_title = '' or new_describe is null or new_describe = ''",
+      "note": "BUG-032：无必填校验"
+    }
+  ],
+  "stats": {
+    "医生总数": 9,
+    "号源总数": 27,
+    "订单总数": 3,
+    "在途订单(status=0)": 2,
+    "已取消订单(status=1)": 1,
+    "已付款订单(money_flag=1)": 1,
+    "留言总数": 4,
+    "新闻总数": 10,
+    "文件记录数": 7,
+    "用户总数": 4
+  },
+  "anomalies": 1,
+  "total": 15
+}

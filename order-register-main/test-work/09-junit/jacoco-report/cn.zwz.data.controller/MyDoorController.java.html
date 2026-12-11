@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MyDoorController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.controller</a> &gt; <span class="el_source">MyDoorController.java</span></div><h1>MyDoorController.java</h1><pre class="source lang-java linenums">package cn.zwz.data.controller;
+
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.log.LogType;
+import cn.zwz.basics.log.SystemLog;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.utils.SecurityUtil;
+import cn.zwz.data.entity.Permission;
+import cn.zwz.data.entity.User;
+import cn.zwz.data.service.IPermissionService;
+import cn.zwz.data.service.IUserService;
+import cn.zwz.data.utils.ZwzNullUtils;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.Data;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;个人门户接口&quot;)
+@RequestMapping(&quot;/zwz/myDoor&quot;)
+@Transactional
+<span class="nc" id="L34">public class MyDoorController {</span>
+
+    @Autowired
+    private SecurityUtil securityUtil;
+
+    @Autowired
+    private IPermissionService iPermissionService;
+
+    @Autowired
+    private IUserService iUserService;
+
+    @SystemLog(about = &quot;查询个人门户菜单A&quot;, type = LogType.DATA_CENTER,doType = &quot;MY-DOOR-01&quot;)
+    @ApiOperation(value = &quot;查询个人门户菜单A&quot;)
+    @RequestMapping(value = &quot;/getMyDoorList&quot;, method = RequestMethod.POST)
+    public Result&lt;List&lt;MyDoorMenuClass&gt;&gt; getMyDoorList(){
+<span class="nc" id="L49">        User user = securityUtil.getCurrUser();</span>
+<span class="nc" id="L50">        user = iUserService.getById(user.getId());</span>
+<span class="nc" id="L51">        List&lt;MyDoorMenuClass&gt; ans = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L52">        String myDoor = user.getMyDoor();</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(myDoor)) {</span>
+<span class="nc" id="L54">            return new ResultUtil().setData(ans);</span>
+        }
+<span class="nc" id="L56">        String[] zwz666s = myDoor.split(&quot;ZWZ666&quot;);</span>
+<span class="nc" id="L57">        List&lt;Permission&gt; all = iPermissionService.list();</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        for (String zwz666 : zwz666s) {</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">            for (Permission permission : all) {</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">                if(Objects.equals(permission.getName(),zwz666)) {</span>
+<span class="nc" id="L61">                    MyDoorMenuClass menu = new MyDoorMenuClass();</span>
+<span class="nc" id="L62">                    menu.setName(permission.getName());</span>
+<span class="nc" id="L63">                    menu.setTitle(permission.getTitle());</span>
+<span class="nc" id="L64">                    ans.add(menu);</span>
+<span class="nc" id="L65">                    break;</span>
+                }
+<span class="nc" id="L67">            }</span>
+        }
+<span class="nc" id="L69">        return new ResultUtil().setData(ans);</span>
+    }
+
+    @SystemLog(about = &quot;查询个人门户菜单B&quot;, type = LogType.DATA_CENTER,doType = &quot;MY-DOOR-02&quot;)
+    @ApiOperation(value = &quot;获取个人门户菜单B&quot;)
+    @RequestMapping(value = &quot;/getMyDoorList6&quot;, method = RequestMethod.POST)
+    public Result&lt;List&lt;MyDoorMenuClass&gt;&gt; getMyDoorList6(){
+<span class="nc" id="L76">        User user = securityUtil.getCurrUser();</span>
+<span class="nc" id="L77">        user = iUserService.getById(user.getId());</span>
+<span class="nc" id="L78">        List&lt;MyDoorMenuClass&gt; ans = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L79">        String myDoor = user.getMyDoor();</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(myDoor)) {</span>
+<span class="nc" id="L81">            ans.add(getNullMenu());ans.add(getNullMenu());ans.add(getNullMenu());</span>
+<span class="nc" id="L82">            ans.add(getNullMenu());ans.add(getNullMenu());ans.add(getNullMenu());</span>
+<span class="nc" id="L83">            return new ResultUtil().setData(ans);</span>
+        }
+<span class="nc" id="L85">        String[] zwz666s = myDoor.split(&quot;ZWZ666&quot;);</span>
+<span class="nc" id="L86">        List&lt;Permission&gt; all = iPermissionService.list();</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        for (String zwz666 : zwz666s) {</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">            for (Permission permission : all) {</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">                if(Objects.equals(permission.getName(),zwz666)) {</span>
+<span class="nc" id="L90">                    MyDoorMenuClass menu = new MyDoorMenuClass();</span>
+<span class="nc" id="L91">                    menu.setName(permission.getName());</span>
+<span class="nc" id="L92">                    menu.setTitle(permission.getTitle());</span>
+<span class="nc" id="L93">                    ans.add(menu);</span>
+<span class="nc" id="L94">                    break;</span>
+                }
+<span class="nc" id="L96">            }</span>
+        }
+<span class="nc" id="L98">        int size = ans.size();</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        if(size &lt; 6) {</span>
+<span class="nc" id="L100">            int time = 6 - size;</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">            for(int i = 0 ; i &lt; time; i ++) {</span>
+<span class="nc" id="L102">                ans.add(getNullMenu());</span>
+            }
+        }
+<span class="nc" id="L105">        return new ResultUtil().setData(ans);</span>
+    }
+
+    @SystemLog(about = &quot;修改个人门户菜单&quot;, type = LogType.DATA_CENTER,doType = &quot;MY-DOOR-03&quot;)
+    @ApiOperation(value = &quot;修改个人门户菜单&quot;)
+    @RequestMapping(value = &quot;/setMyDoorList&quot;, method = RequestMethod.POST)
+    public Result&lt;Object&gt; setMyDoorList(@RequestParam String str){
+<span class="nc" id="L112">        User user = securityUtil.getCurrUser();</span>
+<span class="nc" id="L113">        user = iUserService.getById(user.getId());</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">        if(user != null) {</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">            if(ZwzNullUtils.isNull(str)) {</span>
+<span class="nc" id="L116">                user.setMyDoor(&quot;&quot;);</span>
+<span class="nc" id="L117">                iUserService.saveOrUpdate(user);</span>
+            } else {
+<span class="nc" id="L119">                user.setMyDoor(str);</span>
+<span class="nc" id="L120">                iUserService.saveOrUpdate(user);</span>
+            }
+<span class="nc" id="L122">            return ResultUtil.success(&quot;OK&quot;);</span>
+        }
+<span class="nc" id="L124">        return ResultUtil.error(&quot;ROSTER IS NULL&quot;);</span>
+    }
+
+    private MyDoorMenuClass getNullMenu() {
+<span class="nc" id="L128">        MyDoorMenuClass menu = new MyDoorMenuClass();</span>
+<span class="nc" id="L129">        menu.setName(&quot;null&quot;);</span>
+<span class="nc" id="L130">        menu.setTitle(&quot;尚未添加&quot;);</span>
+<span class="nc" id="L131">        return menu;</span>
+    }
+
+<span class="nc bnc" id="L134" title="All 22 branches missed.">    @Data</span>
+    private class MyDoorMenuClass {
+<span class="nc" id="L136">        private String name;</span>
+<span class="nc" id="L137">        private String title;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

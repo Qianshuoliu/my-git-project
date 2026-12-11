@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MyAccessDecisionManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.security.permission</a> &gt; <span class="el_source">MyAccessDecisionManager.java</span></div><h1>MyAccessDecisionManager.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.security.permission;
+
+import io.swagger.annotations.ApiOperation;
+import org.springframework.security.access.AccessDecisionManager;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.ConfigAttribute;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.stereotype.Component;
+
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.Objects;
+
+/**
+ * 权限过滤类
+ * @author 郑为中
+ */
+@Component
+<span class="nc" id="L21">public class MyAccessDecisionManager implements AccessDecisionManager {</span>
+
+    @Override
+    @ApiOperation(value = &quot;判断用户有无访问权限&quot;)
+    public void decide(Authentication authentication, Object object, Collection&lt;ConfigAttribute&gt; caList) throws AccessDeniedException, InsufficientAuthenticationException {
+<span class="nc bnc" id="L26" title="All 2 branches missed.">        if(caList == null){</span>
+<span class="nc" id="L27">            return;</span>
+        }
+<span class="nc" id="L29">        Iterator&lt;ConfigAttribute&gt; attributeIterator = caList.iterator();</span>
+<span class="nc bnc" id="L30" title="All 2 branches missed.">        while (attributeIterator.hasNext()){</span>
+<span class="nc" id="L31">            ConfigAttribute attribute = attributeIterator.next();</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">            for(GrantedAuthority grantedAuthority : authentication.getAuthorities()) {</span>
+<span class="nc" id="L33">                String attributeOne = attribute.getAttribute();</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">                if(Objects.equals(attributeOne.trim(),grantedAuthority.getAuthority())) {</span>
+<span class="nc" id="L35">                    return;</span>
+                }
+<span class="nc" id="L37">            }</span>
+<span class="nc" id="L38">        }</span>
+<span class="nc" id="L39">        throw new AccessDeniedException(&quot;您无权限访问&quot;);</span>
+    }
+
+    @Override
+    @ApiOperation(value = &quot;重写supports方法&quot;)
+    public boolean supports(ConfigAttribute configAttribute) {
+<span class="nc" id="L45">        return true;</span>
+    }
+
+    @Override
+    @ApiOperation(value = &quot;重写supports方法&quot;)
+    public boolean supports(Class&lt;?&gt; aClass) {
+<span class="nc" id="L51">        return true;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

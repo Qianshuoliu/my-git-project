@@ -1,0 +1,142 @@
+{
+  "TC-190": {
+    "title": "新闻列表查询",
+    "expected": "正常显示",
+    "actual": "getByPage 返回 total=10，首屏 10 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-191": {
+    "title": "新闻详情查看",
+    "expected": "显示详情",
+    "actual": "列表接口返回完整字段：newTitle、newDescribe、photo、isPublic、isTop、periodTime、createTime（7/7 有值）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-192": {
+    "title": "新增新闻",
+    "expected": "新增成功",
+    "actual": "返回：OK；库中 title=[自动化]新增新闻标题 is_public=yes is_top=no",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-193": {
+    "title": "新闻名称为空",
+    "expected": "提示名称不能为空",
+    "actual": "提交空标题返回：OK；库中 new_title=「」",
+    "status": "失败",
+    "defect": "BUG-032"
+  },
+  "TC-194": {
+    "title": "新闻描述为空",
+    "expected": "提示描述不能为空",
+    "actual": "提交空描述返回：OK；库中 new_describe=「」",
+    "status": "失败",
+    "defect": "BUG-032"
+  },
+  "TC-195": {
+    "title": "新闻图片上传",
+    "expected": "上传成功",
+    "actual": "上传 news.png（172053 字节）返回：OK",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-196": {
+    "title": "非法图片格式",
+    "expected": "拒绝上传",
+    "actual": "上传 evil.exe（application/octet-stream）返回 OK 并入库，接口未校验扩展名/类型；前端 accept 仅提示性限制（复用 BUG-020）",
+    "status": "失败",
+    "defect": "BUG-020"
+  },
+  "TC-197": {
+    "title": "编辑新闻",
+    "expected": "编辑成功",
+    "actual": "返回：OK；库中标题变为「[自动化]编辑后的新闻标题v2」",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-198": {
+    "title": "删除新闻",
+    "expected": "删除成功",
+    "actual": "返回：OK；库中剩余 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-199": {
+    "title": "批量删除新闻",
+    "expected": "批量删除成功",
+    "actual": "返回：OK；目标 2 条剩余 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-200": {
+    "title": "设置新闻公开",
+    "expected": "患者端可见",
+    "actual": "切换后 is_public=yes；患者端列表包含该新闻",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-201": {
+    "title": "取消公开",
+    "expected": "患者端不可见",
+    "actual": "切换后 is_public=no；患者端列表仍包含该新闻",
+    "status": "失败",
+    "defect": "BUG-033"
+  },
+  "TC-202": {
+    "title": "设置置顶",
+    "expected": "置顶展示",
+    "actual": "切换后 is_top=yes；前端列表按 isTop=='yes' 渲染「已置顶」蓝色标签",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-203": {
+    "title": "取消置顶",
+    "expected": "取消置顶",
+    "actual": "再次切换后 is_top=no",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-204": {
+    "title": "置顶状态展示",
+    "expected": "置顶状态正确",
+    "actual": "接口返回该新闻 isTop=yes，与库中一致",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-205": {
+    "title": "公开状态展示",
+    "expected": "公开状态正确",
+    "actual": "接口返回该新闻 isPublic=yes",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-206": {
+    "title": "患者只能查看公开新闻",
+    "expected": "只能看到公开新闻",
+    "actual": "患者端 getByPage 返回 12 条，其中 isPublic=no 的 1 条仍下发（[自动化]公开状态测试新闻）（BUG-033）",
+    "status": "失败",
+    "defect": "BUG-033"
+  },
+  "TC-207": {
+    "title": "管理员查看全部新闻",
+    "expected": "可查看全部新闻",
+    "actual": "getAll 返回 12 条，库中 12 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-208": {
+    "title": "分页查询",
+    "expected": "正确分页",
+    "actual": "total=12，第1页 2 条、第2页 2 条，无重复=True",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-209": {
+    "title": "特殊字符新闻",
+    "expected": "转义显示，无异常",
+    "actual": "含 <script>、&、引号的标题可正常保存并查询（原文存储 51 字），前端 Vue 插值自动转义",
+    "status": "通过",
+    "defect": ""
+  }
+}

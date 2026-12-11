@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WebSecurityConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.security</a> &gt; <span class="el_source">WebSecurityConfig.java</span></div><h1>WebSecurityConfig.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.security;
+
+import cn.zwz.basics.security.jwt.JwtRoleFilter;
+import cn.zwz.basics.utils.SecurityUtil;
+import cn.zwz.basics.parameter.NoAuthenticationProperties;
+import cn.zwz.basics.parameter.ZwzLoginProperties;
+import cn.zwz.basics.security.jwt.AuthenticationFailHandler;
+import cn.zwz.basics.security.jwt.AuthenticationSuccessHandler;
+import cn.zwz.basics.security.jwt.ZwzAccessDeniedHandler;
+import cn.zwz.basics.security.permission.MyFilterSecurityInterceptor;
+import cn.zwz.basics.security.validate.ImageValidateFilter;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
+import org.springframework.security.config.annotation.web.configurers.ExpressionUrlAuthorizationConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.access.intercept.FilterSecurityInterceptor;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+/**
+ * SpringSecurity 配置
+ * @author 郑为中
+ */
+@Configuration
+@EnableGlobalMethodSecurity(prePostEnabled=true)
+<span class="nc" id="L32">public class WebSecurityConfig extends WebSecurityConfigurerAdapter {</span>
+
+    @Autowired
+    private ZwzLoginProperties zwzLoginProperties;
+
+    @Autowired
+    private NoAuthenticationProperties noAuthenticationProperties;
+
+    @Autowired
+    private UserDetailsServiceImpl userDetailsService;
+
+    @Autowired
+    private AuthenticationSuccessHandler authenticationSuccessHandler;
+
+    @Autowired
+    private AuthenticationFailHandler authenticationFailHandler;
+
+    @Autowired
+    private ZwzAccessDeniedHandler zwzAccessDeniedHandler;
+
+    @Autowired
+    private MyFilterSecurityInterceptor myFilterSecurityInterceptor;
+
+    @Autowired
+    private ImageValidateFilter imageValidateFilter;
+
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
+    @Autowired
+    private SecurityUtil securityUtil;
+
+    @Override
+    protected void configure(AuthenticationManagerBuilder authenticationManagerBuilder) throws Exception {
+<span class="nc" id="L66">        authenticationManagerBuilder.userDetailsService(userDetailsService).passwordEncoder(new BCryptPasswordEncoder());</span>
+<span class="nc" id="L67">    }</span>
+
+    @Override
+    @ApiOperation(value = &quot;SpringSecurity配置&quot;)
+    protected void configure(HttpSecurity httpSecurity) throws Exception {
+<span class="nc" id="L72">        ExpressionUrlAuthorizationConfigurer&lt;HttpSecurity&gt;.ExpressionInterceptUrlRegistry expressionInterceptUrlRegistry = httpSecurity.authorizeRequests();</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        for(String authenticationUrl : noAuthenticationProperties.getAuthentication()){</span>
+<span class="nc" id="L74">            expressionInterceptUrlRegistry.antMatchers(authenticationUrl).permitAll();</span>
+<span class="nc" id="L75">        }</span>
+<span class="nc" id="L76">        expressionInterceptUrlRegistry.and().formLogin()</span>
+                // 默认提示登陆的接口
+<span class="nc" id="L78">                .loginPage(&quot;/zwz/common/needLogin&quot;)</span>
+                // 默认登陆的接口
+<span class="nc" id="L80">                .loginProcessingUrl(&quot;/zwz/login&quot;)</span>
+<span class="nc" id="L81">                .permitAll()</span>
+                // 登陆成功
+<span class="nc" id="L83">                .successHandler(authenticationSuccessHandler)</span>
+                // 登陆失败
+<span class="nc" id="L85">                .failureHandler(authenticationFailHandler)</span>
+<span class="nc" id="L86">                .and()</span>
+                // IFrame跨域
+<span class="nc" id="L88">                .headers().frameOptions().disable()</span>
+<span class="nc" id="L89">                .and()</span>
+<span class="nc" id="L90">                .logout()</span>
+<span class="nc" id="L91">                .permitAll()</span>
+<span class="nc" id="L92">                .and()</span>
+<span class="nc" id="L93">                .authorizeRequests()</span>
+<span class="nc" id="L94">                .anyRequest()</span>
+                // 请求的身份认证
+<span class="nc" id="L96">                .authenticated()</span>
+<span class="nc" id="L97">                .and()</span>
+                // 跨域配置
+<span class="nc" id="L99">                .cors().and()</span>
+                // 关闭跨域拦截
+<span class="nc" id="L101">                .csrf().disable()</span>
+                // 配置JWT
+<span class="nc" id="L103">                .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)</span>
+<span class="nc" id="L104">                .and()</span>
+                // 系统菜单权限拦截
+<span class="nc" id="L106">                .exceptionHandling().accessDeniedHandler(zwzAccessDeniedHandler)</span>
+<span class="nc" id="L107">                .and()</span>
+                // 验证码过滤
+<span class="nc" id="L109">                .addFilterBefore(imageValidateFilter, UsernamePasswordAuthenticationFilter.class)</span>
+                // 备用过滤器
+<span class="nc" id="L111">                .addFilterBefore(myFilterSecurityInterceptor, FilterSecurityInterceptor.class)</span>
+                // JWT认证过滤
+<span class="nc" id="L113">                .addFilter(new JwtRoleFilter(authenticationManager(), zwzLoginProperties, stringRedisTemplate, securityUtil));</span>
+<span class="nc" id="L114">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

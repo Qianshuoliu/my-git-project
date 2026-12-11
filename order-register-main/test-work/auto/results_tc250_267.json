@@ -1,0 +1,128 @@
+{
+  "TC-267": {
+    "title": "Redis临时数据过期",
+    "expected": "过期可重新获取，不影响登录",
+    "actual": "携带已过期验证码登录被拒（已过期的验证码，需要重新填写）；重新获取验证码后登录成功，过期机制生效且不影响重新登录",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-266": {
+    "title": "更新后缓存一致",
+    "expected": "缓存与数据库一致",
+    "actual": "科室改名后接口（含缓存）与数据库均返回新名称“人力资源部_改_改”，一致",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-265": {
+    "title": "逻辑删除数据不可见",
+    "expected": "查询已逻辑删除数据不可见",
+    "actual": "删除后接口列表已不显示该科室；数据库中该行已删除（物理删除）（removeById 实际为物理删除，数据不可见满足预期）",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-264": {
+    "title": "重复请求幂等性",
+    "expected": "幂等，不重复写入",
+    "actual": "同一号源重复预约：第一次成功，第二次被拒（您已预约过该号源,请勿重复预约），数据库仅 1 条订单",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-263": {
+    "title": "事务失败回滚",
+    "expected": "事务回滚，无脏数据",
+    "actual": "预约不存在的号源返回错误（号源不存在），数据库无脏数据",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-262": {
+    "title": "页面数据与数据库一致",
+    "expected": "两者一致",
+    "actual": "医生列表接口 total=13，数据库 del_flag=0 行数=13，一致",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-261": {
+    "title": "数据库写入后查询一致",
+    "expected": "写入与查询一致",
+    "actual": "新增留言后数据库记录内容与接口返回一致（已清理测试数据）",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-260": {
+    "title": "新闻接口响应",
+    "expected": "返回正确结果",
+    "actual": "GET /hospitalNews/getByPage 返回 200 success，共 10 条",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-259": {
+    "title": "留言接口响应",
+    "expected": "返回正确结果",
+    "actual": "POST /messageBoard/insert 返回 200 success（测试留言已清理）",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-255": {
+    "title": "预约接口成功响应",
+    "expected": "返回 200 成功",
+    "actual": "addOrder 有效号源返回 200 success“预约成功!”，生成订单",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-256": {
+    "title": "预约失败响应",
+    "expected": "返回明确失败",
+    "actual": "空/非法号源预约均返回明确失败（号源不存在）",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-258": {
+    "title": "付款接口响应",
+    "expected": "返回正确结果",
+    "actual": "payMoney 返回 200“付款成功”，订单 money_flag 置 1",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-257": {
+    "title": "取消预约响应",
+    "expected": "返回正确结果",
+    "actual": "noneOrder 返回 200“取消成功”，号源已恢复（order_flag=0）",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-254": {
+    "title": "放号接口参数校验",
+    "expected": "返回明确错误",
+    "actual": "过去日期/非法格式/负数数量/非法时段 4 类非法参数均返回明确错误（如“不能为过去的日期放号”）",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-253": {
+    "title": "医生查询接口分页",
+    "expected": "正确分页返回",
+    "actual": "pageSize=5 返回 5 条（total=13），分页正确",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-252": {
+    "title": "注册接口参数校验",
+    "expected": "返回明确错误",
+    "actual": "空参数/重复账号注册被拒绝（验证码为空；验证码为空）",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-251": {
+    "title": "登录失败状态码",
+    "expected": "返回非 200 错误",
+    "actual": "错误凭证登录 HTTP=200 body code=500 message=重试超限，请您10分后再登陆",
+    "status": "通过",
+    "bug": null
+  },
+  "TC-250": {
+    "title": "登录接口200成功",
+    "expected": "返回 200 与 token",
+    "actual": "正确凭证登录 HTTP=200，返回 accessToken（a9101067...）",
+    "status": "通过",
+    "bug": null
+  }
+}

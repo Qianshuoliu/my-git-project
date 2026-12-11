@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HospitalOrderController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.doctor.controller</a> &gt; <span class="el_source">HospitalOrderController.java</span></div><h1>HospitalOrderController.java</h1><pre class="source lang-java linenums">package cn.zwz.doctor.controller;
+
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.utils.PageUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.utils.SecurityUtil;
+import cn.zwz.data.entity.User;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.data.vo.RoleDTO;
+import cn.zwz.doctor.entity.Doctor;
+import cn.zwz.doctor.entity.DoctorScheduling;
+import cn.zwz.doctor.entity.HospitalOrder;
+import cn.zwz.doctor.service.IDoctorSchedulingService;
+import cn.zwz.doctor.service.IDoctorService;
+import cn.zwz.doctor.service.IHospitalOrderService;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;挂号管理接口&quot;)
+@RequestMapping(&quot;/zwz/hospitalOrder&quot;)
+@Transactional
+<span class="fc" id="L36">public class HospitalOrderController {</span>
+
+    private static final String ROLE_ADMIN = &quot;ROLE_ADMIN&quot;;
+
+    @Autowired
+    private IHospitalOrderService iHospitalOrderService;
+
+    @Autowired
+    private SecurityUtil securityUtil;
+
+    @Autowired
+    private IDoctorService iDoctorService;
+
+    @Autowired
+    private IDoctorSchedulingService iDoctorSchedulingService;
+
+    /**
+     * 判断当前用户是否为超级管理员
+     */
+    private boolean isAdmin(User user) {
+<span class="pc bpc" id="L56" title="2 of 4 branches missed.">        if(user == null || user.getRoles() == null) {</span>
+<span class="nc" id="L57">            return false;</span>
+        }
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        for(RoleDTO role : user.getRoles()) {</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">            if(Objects.equals(ROLE_ADMIN, role.getName())) {</span>
+<span class="nc" id="L61">                return true;</span>
+            }
+<span class="nc" id="L63">        }</span>
+<span class="fc" id="L64">        return false;</span>
+    }
+
+    @RequestMapping(value = &quot;/getMyOrderList&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;查询我的挂号&quot;)
+    public Result&lt;IPage&lt;HospitalOrder&gt;&gt; getMyOrderList(@ModelAttribute HospitalOrder order,@ModelAttribute PageVo page){
+<span class="nc" id="L70">        User currUser = securityUtil.getCurrUser();</span>
+<span class="nc" id="L71">        QueryWrapper&lt;HospitalOrder&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L72">        qw.eq(&quot;user_id&quot;,currUser.getId());</span>
+<span class="nc" id="L73">        qw.orderByDesc(&quot;create_time&quot;);</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(order.getDateTime())) {</span>
+<span class="nc" id="L75">            qw.eq(&quot;date_time&quot;,order.getDateTime());</span>
+        }
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(order.getDoctorName())) {</span>
+<span class="nc" id="L78">            qw.like(&quot;doctor_name&quot;,order.getDoctorName());</span>
+        }
+<span class="nc" id="L80">        return new ResultUtil&lt;IPage&lt;HospitalOrder&gt;&gt;().setData(iHospitalOrderService.page(PageUtil.initMpPage(page),qw));</span>
+    }
+
+    @RequestMapping(value = &quot;/payMoney&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;挂号付款&quot;)
+    public Result&lt;Object&gt; payMoney(@RequestParam String orderId){
+<span class="fc" id="L86">        User currUser = securityUtil.getCurrUser();</span>
+<span class="fc" id="L87">        HospitalOrder ho = iHospitalOrderService.getById(orderId);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if(ho == null) {</span>
+<span class="fc" id="L89">            return ResultUtil.error(&quot;挂号单不存在&quot;);</span>
+        }
+        // BUG-003 校验订单归属，防止越权操作他人订单
+<span class="pc bpc" id="L92" title="1 of 4 branches missed.">        if(!Objects.equals(ho.getUserId(),currUser.getId()) &amp;&amp; !isAdmin(currUser)) {</span>
+<span class="fc" id="L93">            return ResultUtil.error(&quot;无权操作该订单&quot;);</span>
+        }
+        // BUG-004 订单状态校验，防止重复付款、已取消订单付款
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if(ho.getMoneyFlag() &gt; 0) {</span>
+<span class="nc" id="L97">            return ResultUtil.error(&quot;该订单已付款,请勿重复付款&quot;);</span>
+        }
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        if(ho.getStatus() != 0) {</span>
+<span class="nc" id="L100">            return ResultUtil.error(&quot;该订单已取消,无法付款&quot;);</span>
+        }
+<span class="fc" id="L102">        ho.setMoneyFlag(1);</span>
+<span class="fc" id="L103">        iHospitalOrderService.saveOrUpdate(ho);</span>
+<span class="fc" id="L104">        return ResultUtil.success(&quot;付款成功&quot;);</span>
+    }
+
+    @RequestMapping(value = &quot;/noneOrder&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;取消挂号&quot;)
+    public Result&lt;Object&gt; noneOrder(@RequestParam String orderId){
+<span class="fc" id="L110">        User currUser = securityUtil.getCurrUser();</span>
+<span class="fc" id="L111">        HospitalOrder ho = iHospitalOrderService.getById(orderId);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if(ho == null) {</span>
+<span class="fc" id="L113">            return new ResultUtil&lt;Object&gt;().setErrorMsg(&quot;挂号单不存在&quot;);</span>
+        }
+        // BUG-003 校验订单归属，防止越权取消他人订单
+<span class="pc bpc" id="L116" title="1 of 4 branches missed.">        if(!Objects.equals(ho.getUserId(),currUser.getId()) &amp;&amp; !isAdmin(currUser)) {</span>
+<span class="fc" id="L117">            return new ResultUtil&lt;Object&gt;().setErrorMsg(&quot;无权操作该订单&quot;);</span>
+        }
+        // BUG-004 订单状态校验，防止重复取消、已付款订单直接取消（管理员退款场景除外）
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        if(ho.getStatus() != 0) {</span>
+<span class="nc" id="L121">            return new ResultUtil&lt;Object&gt;().setErrorMsg(&quot;该订单已取消,请勿重复取消&quot;);</span>
+        }
+<span class="pc bpc" id="L123" title="3 of 4 branches missed.">        if(ho.getMoneyFlag() &gt; 0 &amp;&amp; !isAdmin(currUser)) {</span>
+<span class="nc" id="L124">            return new ResultUtil&lt;Object&gt;().setErrorMsg(&quot;该订单已付款,如需取消请联系管理员处理退款&quot;);</span>
+        }
+<span class="fc" id="L126">        ho.setStatus(1);</span>
+<span class="fc" id="L127">        iHospitalOrderService.saveOrUpdate(ho);</span>
+        // BUG-001 取消预约后恢复号源，使其他患者可再次预约（与订单状态同一事务）
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">        if(!ZwzNullUtils.isNull(ho.getOrderId())) {</span>
+<span class="fc" id="L130">            iDoctorSchedulingService.update(new UpdateWrapper&lt;DoctorScheduling&gt;()</span>
+<span class="fc" id="L131">                    .set(&quot;order_flag&quot;,0)</span>
+<span class="fc" id="L132">                    .eq(&quot;id&quot;,ho.getOrderId()));</span>
+        }
+<span class="fc" id="L134">        return ResultUtil.success(&quot;取消成功&quot;);</span>
+    }
+
+    @RequestMapping(value = &quot;/addOrder&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;新增挂号&quot;)
+    public Result&lt;Object&gt; addOrder(@RequestParam String orderId){
+<span class="fc" id="L140">        User currUser = securityUtil.getCurrUser();</span>
+<span class="fc" id="L141">        DoctorScheduling ds = iDoctorSchedulingService.getById(orderId);</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if(ds == null) {</span>
+<span class="fc" id="L143">            return ResultUtil.error(&quot;号源不存在&quot;);</span>
+        }
+        // BUG-009 校验重复预约（同一患者对同一号源的未取消订单）
+<span class="fc" id="L146">        QueryWrapper&lt;HospitalOrder&gt; dupQw = new QueryWrapper&lt;&gt;();</span>
+<span class="fc" id="L147">        dupQw.eq(&quot;user_id&quot;,currUser.getId());</span>
+<span class="fc" id="L148">        dupQw.eq(&quot;order_id&quot;,orderId);</span>
+<span class="fc" id="L149">        dupQw.eq(&quot;status&quot;,0);</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        if(iHospitalOrderService.count(dupQw) &gt; 0) {</span>
+<span class="nc" id="L151">            return ResultUtil.error(&quot;您已预约过该号源,请勿重复预约&quot;);</span>
+        }
+<span class="fc" id="L153">        Doctor doctor = iDoctorService.getById(ds.getDoctorId());</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        if(doctor == null) {</span>
+<span class="fc" id="L155">            return ResultUtil.error(&quot;医生不存在&quot;);</span>
+        }
+        // BUG-002 通过原子 UPDATE 抢占号源（WHERE order_flag=0），杜绝并发超卖
+<span class="fc" id="L158">        boolean grabbed = iDoctorSchedulingService.update(new UpdateWrapper&lt;DoctorScheduling&gt;()</span>
+<span class="fc" id="L159">                .set(&quot;order_flag&quot;,1)</span>
+<span class="fc" id="L160">                .eq(&quot;id&quot;,orderId)</span>
+<span class="fc" id="L161">                .eq(&quot;order_flag&quot;,0));</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        if(!grabbed) {</span>
+<span class="fc" id="L163">            return ResultUtil.error(&quot;您手慢拉,该号已被别人预约!&quot;);</span>
+        }
+<span class="fc" id="L165">        HospitalOrder ho = new HospitalOrder();</span>
+<span class="fc" id="L166">        ho.setUserId(currUser.getId());</span>
+<span class="fc" id="L167">        ho.setUserName(currUser.getNickname());</span>
+<span class="fc" id="L168">        ho.setOrderId(ds.getId());</span>
+<span class="fc" id="L169">        ho.setNumber(ds.getNumber());</span>
+<span class="fc" id="L170">        ho.setStep(ds.getStep());</span>
+<span class="fc" id="L171">        ho.setDateTime(ds.getDate());</span>
+<span class="fc" id="L172">        ho.setDoctorId(ds.getDoctorId());</span>
+<span class="fc" id="L173">        ho.setDoctorName(ds.getDoctorName());</span>
+<span class="fc" id="L174">        ho.setMoneyData(doctor.getOrderMoney());</span>
+<span class="fc" id="L175">        iHospitalOrderService.saveOrUpdate(ho);</span>
+<span class="fc" id="L176">        return ResultUtil.success(&quot;预约成功!&quot;);</span>
+    }
+
+    @RequestMapping(value = &quot;/getAll&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询所有挂号信息&quot;)
+    public Result&lt;List&lt;HospitalOrder&gt;&gt; getAll(){
+        // BUG-005 非管理员仅能查询本人订单，防止越权获取他人订单
+<span class="nc" id="L183">        User currUser = securityUtil.getCurrUser();</span>
+<span class="nc" id="L184">        QueryWrapper&lt;HospitalOrder&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc bnc" id="L185" title="All 2 branches missed.">        if(!isAdmin(currUser)) {</span>
+<span class="nc" id="L186">            qw.eq(&quot;user_id&quot;,currUser.getId());</span>
+        }
+<span class="nc" id="L188">        return new ResultUtil&lt;List&lt;HospitalOrder&gt;&gt;().setData(iHospitalOrderService.list(qw));</span>
+    }
+
+    @RequestMapping(value = &quot;/getByPage&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询挂号信息&quot;)
+    public Result&lt;IPage&lt;HospitalOrder&gt;&gt; getByPage(PageVo page){
+        // BUG-005 非管理员仅能查询本人订单，防止越权获取他人订单
+<span class="nc" id="L195">        User currUser = securityUtil.getCurrUser();</span>
+<span class="nc" id="L196">        QueryWrapper&lt;HospitalOrder&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        if(!isAdmin(currUser)) {</span>
+<span class="nc" id="L198">            qw.eq(&quot;user_id&quot;,currUser.getId());</span>
+        }
+<span class="nc" id="L200">        return new ResultUtil&lt;IPage&lt;HospitalOrder&gt;&gt;().setData(iHospitalOrderService.page(PageUtil.initMpPage(page),qw));</span>
+    }
+
+    @RequestMapping(value = &quot;/insertOrUpdate&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;增改挂号信息&quot;)
+    public Result&lt;HospitalOrder&gt; saveOrUpdate(HospitalOrder hospitalOrder){
+<span class="nc bnc" id="L206" title="All 2 branches missed.">        if(iHospitalOrderService.saveOrUpdate(hospitalOrder)){</span>
+<span class="nc" id="L207">            return new ResultUtil&lt;HospitalOrder&gt;().setData(hospitalOrder);</span>
+        }
+<span class="nc" id="L209">        return ResultUtil.error();</span>
+    }
+
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除挂号信息&quot;)
+    public Result&lt;Object&gt; delAllByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L215" title="All 2 branches missed.">        for(String id : ids){</span>
+<span class="nc" id="L216">            iHospitalOrderService.removeById(id);</span>
+        }
+<span class="nc" id="L218">        return ResultUtil.success();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

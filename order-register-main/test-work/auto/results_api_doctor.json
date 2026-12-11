@@ -1,0 +1,128 @@
+{
+  "TC-069": {
+    "title": "新增医生",
+    "expected": "新增成功",
+    "actual": "提交完整医生信息，接口返回 success=True，列表可查到该医生（1 条）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-070": {
+    "title": "医生姓名为空",
+    "expected": "提示姓名不能为空",
+    "actual": "提交姓名为空的医生，接口返回 success=True，库中存在姓名为空的记录；系统未做必填校验",
+    "status": "失败",
+    "defect": "新增医生姓名为空仍可保存"
+  },
+  "TC-071": {
+    "title": "年龄边界0",
+    "expected": "提示年龄非法或保存为0（记录实际行为）",
+    "actual": "年龄0提交成功，库中 age=0，未做范围校验",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-072": {
+    "title": "年龄正常值",
+    "expected": "正常保存",
+    "actual": "年龄40保存成功，库中 age=40",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-073": {
+    "title": "年龄异常负数",
+    "expected": "提示年龄非法",
+    "actual": "负数年龄-5保存成功，库中 age=-5，未做取值合法性校验",
+    "status": "失败",
+    "defect": "医生年龄允许负数"
+  },
+  "TC-074": {
+    "title": "年龄超大值",
+    "expected": "提示年龄非法",
+    "actual": "年龄999保存成功，库中 age=999，未做上限校验",
+    "status": "失败",
+    "defect": "医生年龄允许999等超大值"
+  },
+  "TC-075": {
+    "title": "编辑医生",
+    "expected": "修改成功",
+    "actual": "修改年龄/专业/介绍后保存，success=True，库中 age=36、major=内科学",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-076": {
+    "title": "删除医生",
+    "expected": "删除成功",
+    "actual": "按 id 删除，success=True，删除后查询无记录",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-077": {
+    "title": "批量删除医生",
+    "expected": "批量删除成功",
+    "actual": "构造2条记录后批量删除，success=True，删除后剩余0条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-078": {
+    "title": "医生所属科室选择",
+    "expected": "正确关联科室",
+    "actual": "提交科室「麻醉科」(id=1473916291751481344)，保存后库中 subject_name=麻醉科、subject_id=1473916291751481344",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-079": {
+    "title": "医生专业超长",
+    "expected": "提示过长或截断，不崩溃",
+    "actual": "提交144字专业描述，success=True，库中实际保存144字，字段被完整保存（无长度限制提示）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-080": {
+    "title": "学历字段为空",
+    "expected": "提示必填或允许为空（记录实际行为）",
+    "actual": "学历留空提交，success=True，库中 education='None'，允许为空",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-081": {
+    "title": "工作日期格式错误",
+    "expected": "提示日期格式错误",
+    "actual": "提交非法日期 2026-13-40，success=True，message=OK，库中存在该记录",
+    "status": "失败",
+    "defect": ""
+  },
+  "TC-085": {
+    "title": "查询无结果",
+    "expected": "显示空列表提示",
+    "actual": "按不存在的姓名查询，接口 total=0，records=0 条，前端展示空表格",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-086": {
+    "title": "分页查询",
+    "expected": "正确分页",
+    "actual": "总记录数 12，第1页5条、第2页5条，两页数据无重复",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-087": {
+    "title": "重复医生信息",
+    "expected": "提示重复或允许（记录实际行为）",
+    "actual": "连续提交同名同信息医生2次，成功保存2条同名记录，系统无重复校验",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-088": {
+    "title": "医生删除后预约数据关联检查",
+    "expected": "关联数据不被破坏或给出明确提示",
+    "actual": "删除有 3 条预约的医生「罗文文」，医生记录已删除，其预约记录删除后仍为 3 条（成为孤儿数据），系统未给出任何关联提示",
+    "status": "失败",
+    "defect": "删除医生未处理关联预约，产生孤儿数据且无提示"
+  },
+  "TC-089": {
+    "title": "权限不足访问医生管理",
+    "expected": "无权限，拒绝访问",
+    "actual": "患者账号登录失败，无法执行",
+    "status": "失败",
+    "defect": ""
+  }
+}

@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityUtil.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.utils</a> &gt; <span class="el_source">SecurityUtil.java</span></div><h1>SecurityUtil.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.utils;
+
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.basics.baseVo.TokenUser;
+import cn.zwz.basics.parameter.ZwzLoginProperties;
+import cn.zwz.data.entity.*;
+import cn.zwz.data.service.IPermissionService;
+import cn.zwz.data.service.IRoleService;
+import cn.zwz.data.service.IUserService;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.data.vo.PermissionDTO;
+import cn.zwz.data.vo.RoleDTO;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.google.gson.Gson;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 鉴权工具类
+ * @author 郑为中
+ */
+@Component
+<span class="nc" id="L33">public class SecurityUtil {</span>
+
+    @Autowired
+    private ZwzLoginProperties tokenProperties;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private IUserService iUserService;
+
+    @Autowired
+    private IRoleService iRoleService;
+
+    @Autowired
+    private IPermissionService iPermissionService;
+
+    private static final String TOKEN_REPLACE_FRONT_STR = &quot;-&quot;;
+
+    private static final String TOKEN_REPLACE_BACK_STR = &quot;&quot;;
+
+    private User selectByUserName(String title) {
+<span class="nc" id="L55">        QueryWrapper&lt;User&gt; userQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L56">        userQw.eq(&quot;username&quot;,title);</span>
+<span class="nc" id="L57">        User user = iUserService.getOne(userQw);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if(user == null) {</span>
+<span class="nc" id="L59">            return null;</span>
+        }
+        /**
+         * 填充角色
+         */
+<span class="nc" id="L64">        QueryWrapper&lt;Role&gt; roleQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L65">        roleQw.inSql(&quot;id&quot;,&quot;SELECT role_id FROM a_user_role WHERE del_flag = 0 AND user_id = '&quot; + user.getId() + &quot;'&quot;);</span>
+<span class="nc" id="L66">        List&lt;Role&gt; roleList = iRoleService.list(roleQw);</span>
+<span class="nc" id="L67">        List&lt;RoleDTO&gt; roles = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        for (Role role : roleList) {</span>
+<span class="nc" id="L69">            roles.add(new RoleDTO(role.getName(),role.getId(),role.getDescription()));</span>
+<span class="nc" id="L70">        }</span>
+<span class="nc" id="L71">        user.setRoles(roles);</span>
+        /**
+         * 填充菜单
+         */
+<span class="nc" id="L75">        QueryWrapper&lt;Permission&gt; permissionQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L76">        permissionQw.inSql(&quot;id&quot;,&quot;SELECT role_id FROM a_role_permission WHERE del_flag = 0 AND permission_id = '&quot; + user.getId() + &quot;'&quot;);</span>
+<span class="nc" id="L77">        List&lt;Permission&gt; permissionList = iPermissionService.list(permissionQw);</span>
+<span class="nc" id="L78">        List&lt;PermissionDTO&gt; permissions = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">        for (Permission permission : permissionList) {</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">            if(!Objects.equals(1,permission.getType())) {</span>
+<span class="nc" id="L81">                permissions.add(new PermissionDTO(permission.getPath(),permission.getTitle()));</span>
+            }
+<span class="nc" id="L83">        }</span>
+<span class="nc" id="L84">        user.setPermissions(permissions);</span>
+<span class="nc" id="L85">        return user;</span>
+    }
+
+    @ApiOperation(value = &quot;获取新的用户Token&quot;)
+    public String getToken(String username, Boolean saveLogin){
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(username)){</span>
+<span class="nc" id="L91">            throw new ZwzException(&quot;username不能为空&quot;);</span>
+        }
+<span class="nc" id="L93">        boolean saved = false;</span>
+<span class="nc bnc" id="L94" title="All 4 branches missed.">        if(saveLogin == null || saveLogin){</span>
+<span class="nc" id="L95">            saved = true;</span>
+        }
+<span class="nc" id="L97">        User selectUser = selectByUserName(username);</span>
+        // 菜单和角色的数组
+<span class="nc" id="L99">        List&lt;String&gt; permissionTitleList = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if(tokenProperties.getSaveRoleFlag()){</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">            for(PermissionDTO p : selectUser.getPermissions()){</span>
+<span class="nc bnc" id="L102" title="All 4 branches missed.">                if(!ZwzNullUtils.isNull(p.getTitle()) &amp;&amp; !ZwzNullUtils.isNull(p.getPath())) {</span>
+<span class="nc" id="L103">                    permissionTitleList.add(p.getTitle());</span>
+                }
+<span class="nc" id="L105">            }</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">            for(RoleDTO r : selectUser.getRoles()){</span>
+<span class="nc" id="L107">                permissionTitleList.add(r.getName());</span>
+<span class="nc" id="L108">            }</span>
+        }
+<span class="nc" id="L110">        String ansUserToken = UUID.randomUUID().toString().replace(TOKEN_REPLACE_FRONT_STR, TOKEN_REPLACE_BACK_STR);</span>
+<span class="nc" id="L111">        TokenUser tokenUser = new TokenUser(selectUser.getUsername(), permissionTitleList, saved);</span>
+        // 单点登录删除旧Token
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        if(tokenProperties.getSsoFlag()) {</span>
+<span class="nc" id="L114">            String oldToken = redisTemplate.opsForValue().get(ZwzLoginProperties.USER_TOKEN_PRE + selectUser.getUsername());</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">            if (StrUtil.isNotBlank(oldToken)) {</span>
+<span class="nc" id="L116">                redisTemplate.delete(ZwzLoginProperties.HTTP_TOKEN_PRE + oldToken);</span>
+            }
+        }
+        // 保存至Redis备查
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if(saved){</span>
+<span class="nc" id="L121">            redisTemplate.opsForValue().set(ZwzLoginProperties.USER_TOKEN_PRE + selectUser.getUsername(), ansUserToken, tokenProperties.getUserSaveLoginTokenDays(), TimeUnit.DAYS);</span>
+<span class="nc" id="L122">            redisTemplate.opsForValue().set(ZwzLoginProperties.HTTP_TOKEN_PRE + ansUserToken, new Gson().toJson(tokenUser), tokenProperties.getUserSaveLoginTokenDays(), TimeUnit.DAYS);</span>
+        }else{
+<span class="nc" id="L124">            redisTemplate.opsForValue().set(ZwzLoginProperties.USER_TOKEN_PRE + selectUser.getUsername(), ansUserToken, tokenProperties.getUserTokenInvalidDays(), TimeUnit.MINUTES);</span>
+<span class="nc" id="L125">            redisTemplate.opsForValue().set(ZwzLoginProperties.HTTP_TOKEN_PRE + ansUserToken, new Gson().toJson(tokenUser), tokenProperties.getUserTokenInvalidDays(), TimeUnit.MINUTES);</span>
+        }
+<span class="nc" id="L127">        return ansUserToken;</span>
+    }
+
+    @ApiOperation(value = &quot;查询指定用户的权限列表&quot;)
+    public List&lt;GrantedAuthority&gt; getCurrUserPerms(String userName){
+<span class="nc" id="L132">        List&lt;GrantedAuthority&gt; ans = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L133">        User selectUser = selectByUserName(userName);</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        if(selectUser == null){</span>
+<span class="nc" id="L135">            return ans;</span>
+        }
+<span class="nc" id="L137">        List&lt;PermissionDTO&gt; perList = selectUser.getPermissions();</span>
+<span class="nc bnc" id="L138" title="All 2 branches missed.">        if(perList.size() &lt; 1) {</span>
+<span class="nc" id="L139">            return ans;</span>
+        }
+<span class="nc bnc" id="L141" title="All 2 branches missed.">        for(PermissionDTO vo : perList){</span>
+<span class="nc" id="L142">            ans.add(new SimpleGrantedAuthority(vo.getTitle()));</span>
+<span class="nc" id="L143">        }</span>
+<span class="nc" id="L144">        return ans;</span>
+    }
+
+    @ApiOperation(value = &quot;查询当前Token的用户对象&quot;)
+    public User getCurrUser(){
+<span class="nc" id="L149">        Object selectUser = SecurityContextHolder.getContext().getAuthentication().getPrincipal();</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        if(Objects.equals(&quot;anonymousUser&quot;,selectUser.toString())){</span>
+<span class="nc" id="L151">            throw new ZwzException(&quot;登陆失效&quot;);</span>
+        }
+<span class="nc" id="L153">        UserDetails user = (UserDetails) selectUser;</span>
+<span class="nc" id="L154">        return selectByUserName(user.getUsername());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

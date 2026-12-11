@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DictController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.controller</a> &gt; <span class="el_source">DictController.java</span></div><h1>DictController.java</h1><pre class="source lang-java linenums">package cn.zwz.data.controller;
+
+import cn.zwz.basics.log.LogType;
+import cn.zwz.basics.log.SystemLog;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.data.entity.Dict;
+import cn.zwz.data.entity.DictData;
+import cn.zwz.data.service.IDictDataService;
+import cn.zwz.data.service.IDictService;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * 数据字典
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;字典管理接口&quot;)
+@RequestMapping(&quot;/zwz/dict&quot;)
+@Transactional
+<span class="nc" id="L30">public class DictController {</span>
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private IDictService iDictService;
+
+    @Autowired
+    private IDictDataService iDictDataService;
+
+
+    @SystemLog(about = &quot;查询所有数据字典&quot;, type = LogType.DATA_CENTER,doType = &quot;DICT-01&quot;)
+    @RequestMapping(value = &quot;/getAll&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询所有数据字典&quot;)
+    public Result&lt;List&lt;Dict&gt;&gt; getAll(){
+<span class="nc" id="L46">        return new ResultUtil&lt;List&lt;Dict&gt;&gt;().setData(iDictService.list());</span>
+    }
+
+    @SystemLog(about = &quot;模拟搜索数据字典&quot;, type = LogType.DATA_CENTER,doType = &quot;DICT-02&quot;)
+    @RequestMapping(value = &quot;/search&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;模拟搜索数据字典&quot;)
+    public Result&lt;List&lt;Dict&gt;&gt; search(@RequestParam String key){
+<span class="nc" id="L53">        QueryWrapper&lt;Dict&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L54">        qw.like(&quot;title&quot;,key);</span>
+<span class="nc" id="L55">        return new ResultUtil&lt;List&lt;Dict&gt;&gt;().setData(iDictService.list(qw));</span>
+    }
+
+    @SystemLog(about = &quot;添加数据字典&quot;, type = LogType.DATA_CENTER,doType = &quot;DICT-03&quot;)
+    @RequestMapping(value = &quot;/add&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;添加数据字典&quot;)
+    public Result&lt;Object&gt; add(Dict dict){
+<span class="nc" id="L62">        QueryWrapper&lt;Dict&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L63">        qw.eq(&quot;type&quot;,dict.getType());</span>
+<span class="nc" id="L64">        long dictCount = iDictService.count(qw);</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if(dictCount &lt; 1L) {</span>
+<span class="nc" id="L66">            iDictService.saveOrUpdate(dict);</span>
+<span class="nc" id="L67">            return ResultUtil.success();</span>
+        }
+<span class="nc" id="L69">        return ResultUtil.error(&quot;字典已存在,不能同名&quot;);</span>
+    }
+
+    @SystemLog(about = &quot;编辑数据字典&quot;, type = LogType.DATA_CENTER,doType = &quot;DICT-04&quot;)
+    @RequestMapping(value = &quot;/edit&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;编辑数据字典&quot;)
+    public Result&lt;Object&gt; edit(Dict dict){
+<span class="nc" id="L76">        Dict oldDict = iDictService.getById(dict.getId());</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if(oldDict == null) {</span>
+<span class="nc" id="L78">            return ResultUtil.error(&quot;字典已被删除&quot;);</span>
+        }
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if(!Objects.equals(dict.getType(),oldDict.getType())){</span>
+<span class="nc" id="L81">            QueryWrapper&lt;Dict&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L82">            qw.eq(&quot;type&quot;,dict.getType());</span>
+<span class="nc" id="L83">            long dictCount = iDictService.count(qw);</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">            if(dictCount &gt; 0L) {</span>
+<span class="nc" id="L85">                return ResultUtil.error(&quot;字典已存在,不能同名&quot;);</span>
+            }
+        }
+<span class="nc" id="L88">        iDictService.saveOrUpdate(dict);</span>
+<span class="nc" id="L89">        return ResultUtil.success();</span>
+    }
+
+    @SystemLog(about = &quot;删除数据字典&quot;, type = LogType.DATA_CENTER,doType = &quot;DICT-05&quot;)
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除数据字典&quot;)
+    public Result&lt;Object&gt; delByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        for (String distId : ids){</span>
+<span class="nc" id="L97">            Dict selectDict = iDictService.getById(distId);</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">            if(selectDict == null) {</span>
+<span class="nc" id="L99">                continue;</span>
+            }
+<span class="nc" id="L101">            iDictService.removeById(distId);</span>
+<span class="nc" id="L102">            QueryWrapper&lt;DictData&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L103">            qw.eq(&quot;dict_id&quot;,distId);</span>
+<span class="nc" id="L104">            iDictDataService.remove(qw);</span>
+<span class="nc" id="L105">            redisTemplate.delete(&quot;dictData::&quot; + selectDict.getType());</span>
+        }
+<span class="nc" id="L107">        return ResultUtil.success();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

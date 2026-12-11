@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DepartmentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.controller</a> &gt; <span class="el_source">DepartmentController.java</span></div><h1>DepartmentController.java</h1><pre class="source lang-java linenums">package cn.zwz.data.controller;
+
+import cn.zwz.basics.log.LogType;
+import cn.zwz.basics.log.SystemLog;
+import cn.zwz.basics.parameter.CommonConstant;
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.basics.redis.RedisTemplateHelper;
+import cn.zwz.basics.utils.CommonUtil;
+import cn.zwz.basics.utils.HibernateProxyTypeAdapter;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.utils.SecurityUtil;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.data.entity.Department;
+import cn.zwz.data.entity.DepartmentHeader;
+import cn.zwz.data.entity.User;
+import cn.zwz.data.service.IDepartmentHeaderService;
+import cn.zwz.data.service.IDepartmentService;
+import cn.zwz.data.service.IUserService;
+import cn.zwz.data.utils.ZwzNullUtils;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.reflect.TypeToken;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheConfig;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 部门管理
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;部门管理接口&quot;)
+@RequestMapping(&quot;/zwz/department&quot;)
+@CacheConfig(cacheNames = &quot;department&quot;)
+@Transactional
+<span class="nc" id="L47">public class DepartmentController {</span>
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private RedisTemplateHelper redisTemplateHelper;
+
+    @Autowired
+    private SecurityUtil securityUtil;
+
+    @Autowired
+    private IDepartmentService iDepartmentService;
+
+    @Autowired
+    private IUserService iUserService;
+
+    @Autowired
+    private IDepartmentHeaderService iDepartmentHeaderService;
+
+    private static final String ONE_LEVEL_PARENT_TITLE = &quot;一级部门&quot;;
+
+    private static final String REDIS_DEPARTMENT_PRE_STR = &quot;department::&quot;;
+
+    private static final String REDIS_STEP_STR = &quot;:&quot;;
+
+    @SystemLog(about = &quot;查询子部门&quot;, type = LogType.DATA_CENTER,doType = &quot;DEP-01&quot;)
+    @RequestMapping(value = &quot;/getByParentId&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询子部门&quot;)
+    public Result&lt;List&lt;Department&gt;&gt; getByParentId(@RequestParam(required = false,defaultValue = &quot;0&quot;) String parentId){
+<span class="nc" id="L77">        List&lt;Department&gt; list = null;</span>
+<span class="nc" id="L78">        User nowUser = securityUtil.getCurrUser();</span>
+<span class="nc" id="L79">        String key = REDIS_DEPARTMENT_PRE_STR + parentId + REDIS_STEP_STR + nowUser.getId();</span>
+<span class="nc" id="L80">        String value = redisTemplate.opsForValue().get(key);</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(value)){</span>
+<span class="nc" id="L82">            list = new Gson().fromJson(value, new TypeToken&lt;List&lt;Department&gt;&gt;(){}.getType());</span>
+<span class="nc" id="L83">            return new ResultUtil&lt;List&lt;Department&gt;&gt;().setData(list);</span>
+        }
+<span class="nc" id="L85">        QueryWrapper&lt;Department&gt; depQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L86">        depQw.eq(&quot;parent_id&quot;,parentId);</span>
+<span class="nc" id="L87">        depQw.orderByAsc(&quot;sort_order&quot;);</span>
+<span class="nc" id="L88">        list = iDepartmentService.list(depQw);</span>
+<span class="nc" id="L89">        list = setInfo(list);</span>
+<span class="nc" id="L90">        redisTemplate.opsForValue().set(key,new GsonBuilder().registerTypeAdapterFactory(HibernateProxyTypeAdapter.FACTORY).create().toJson(list), 15L, TimeUnit.DAYS);</span>
+<span class="nc" id="L91">        return new ResultUtil&lt;List&lt;Department&gt;&gt;().setData(list);</span>
+    }
+
+    @SystemLog(about = &quot;模糊搜索部门&quot;, type = LogType.DATA_CENTER,doType = &quot;DEP-02&quot;)
+    @RequestMapping(value = &quot;/search&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;模糊搜索部门&quot;)
+    public Result&lt;List&lt;Department&gt;&gt; search(@RequestParam String title){
+<span class="nc" id="L98">        QueryWrapper&lt;Department&gt; depQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L99">        depQw.like(&quot;title&quot;,title);</span>
+<span class="nc" id="L100">        depQw.orderByDesc(&quot;sort_order&quot;);</span>
+<span class="nc" id="L101">        List&lt;Department&gt; departmentList = iDepartmentService.list(depQw);</span>
+<span class="nc" id="L102">        return new ResultUtil&lt;List&lt;Department&gt;&gt;().setData(setInfo(departmentList));</span>
+    }
+
+    @SystemLog(about = &quot;添加部门&quot;, type = LogType.DATA_CENTER,doType = &quot;DEP-03&quot;)
+    @RequestMapping(value = &quot;/add&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;添加部门&quot;)
+    public Result&lt;Object&gt; add(Department department){
+<span class="nc" id="L109">        iDepartmentService.saveOrUpdate(department);</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        if(!Objects.equals(CommonConstant.PARENT_ID,department.getParentId())){</span>
+<span class="nc" id="L111">            Department parentDepartment = iDepartmentService.getById(department.getParentId());</span>
+<span class="nc bnc" id="L112" title="All 4 branches missed.">            if(parentDepartment.getIsParent() == null|| !parentDepartment.getIsParent()){</span>
+<span class="nc" id="L113">                parentDepartment.setIsParent(true);</span>
+<span class="nc" id="L114">                iDepartmentService.saveOrUpdate(parentDepartment);</span>
+            }
+        }
+<span class="nc" id="L117">        Set&lt;String&gt; keyListInSet = redisTemplateHelper.keys(REDIS_DEPARTMENT_PRE_STR + &quot;*&quot;);</span>
+<span class="nc" id="L118">        redisTemplate.delete(keyListInSet);</span>
+<span class="nc" id="L119">        return ResultUtil.success();</span>
+    }
+
+    @SystemLog(about = &quot;编辑部门&quot;, type = LogType.DATA_CENTER,doType = &quot;DEP-04&quot;)
+    @RequestMapping(value = &quot;/edit&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;编辑部门&quot;)
+    public Result&lt;Object&gt; edit(Department department,@RequestParam(required = false) String[] mainHeader,@RequestParam(required = false) String[] viceHeader){
+<span class="nc" id="L126">        Department oldDepartment = iDepartmentService.getById(department.getId());</span>
+<span class="nc" id="L127">        iDepartmentService.saveOrUpdate(department);</span>
+<span class="nc" id="L128">        QueryWrapper&lt;DepartmentHeader&gt; dhQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L129">        dhQw.eq(&quot;department_id&quot;,department.getId());</span>
+<span class="nc" id="L130">        iDepartmentHeaderService.remove(dhQw);</span>
+<span class="nc" id="L131">        List&lt;DepartmentHeader&gt; departmentHeaderList = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        if(mainHeader != null){</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">            for(String mainHeaderId : mainHeader){</span>
+<span class="nc" id="L134">                DepartmentHeader dh = new DepartmentHeader().setUserId(mainHeaderId).setDepartmentId(department.getId()).setType(0);</span>
+<span class="nc" id="L135">                departmentHeaderList.add(dh);</span>
+            }
+        }
+<span class="nc bnc" id="L138" title="All 2 branches missed.">        if(viceHeader != null){</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">            for(String viceHeaderId : viceHeader){</span>
+<span class="nc" id="L140">                DepartmentHeader dh = new DepartmentHeader().setUserId(viceHeaderId).setDepartmentId(department.getId()).setType(1);</span>
+<span class="nc" id="L141">                departmentHeaderList.add(dh);</span>
+            }
+        }
+<span class="nc" id="L144">        iDepartmentHeaderService.saveOrUpdateBatch(departmentHeaderList);</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">        if(!oldDepartment.getTitle().equals(department.getTitle())){</span>
+<span class="nc" id="L146">            QueryWrapper&lt;User&gt; userQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L147">            userQw.eq(&quot;department_id&quot;,department.getId());</span>
+<span class="nc" id="L148">            List&lt;User&gt; userList = iUserService.list(userQw);</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">            for (User user : userList) {</span>
+<span class="nc" id="L150">                user.setDepartmentTitle(department.getTitle());</span>
+<span class="nc" id="L151">                iUserService.saveOrUpdate(user);</span>
+<span class="nc" id="L152">            }</span>
+<span class="nc" id="L153">            Set&lt;String&gt; keysUser = redisTemplateHelper.keys(&quot;user:&quot; + &quot;*&quot;);</span>
+<span class="nc" id="L154">            redisTemplate.delete(keysUser);</span>
+        }
+<span class="nc" id="L156">        Set&lt;String&gt; keys = redisTemplateHelper.keys(&quot;department:&quot; + &quot;*&quot;);</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">        if(keys != null) {</span>
+<span class="nc" id="L158">            redisTemplate.delete(keys);</span>
+        }
+<span class="nc" id="L160">        return ResultUtil.success();</span>
+    }
+
+    @SystemLog(about = &quot;删除部门&quot;, type = LogType.DATA_CENTER,doType = &quot;DEP-05&quot;)
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除部门&quot;)
+    public Result&lt;Object&gt; delByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        for(String departmentId : ids){</span>
+<span class="nc" id="L168">            deleteRecursion(departmentId, ids);</span>
+        }
+<span class="nc" id="L170">        Set&lt;String&gt; keyListInSet = redisTemplateHelper.keys(&quot;department:&quot; + &quot;*&quot;);</span>
+<span class="nc bnc" id="L171" title="All 2 branches missed.">        if(keyListInSet != null) {</span>
+<span class="nc" id="L172">            redisTemplate.delete(keyListInSet);</span>
+        }
+<span class="nc" id="L174">        Set&lt;String&gt; keysUserRoleData = redisTemplateHelper.keys(&quot;userRole::depIds:&quot; + &quot;*&quot;);</span>
+<span class="nc" id="L175">        redisTemplate.delete(keysUserRoleData);</span>
+<span class="nc" id="L176">        return ResultUtil.success();</span>
+    }
+
+    @ApiOperation(value = &quot;迭代删除部门&quot;)
+    public void deleteRecursion(String id, String[] ids) {
+<span class="nc" id="L181">        QueryWrapper&lt;User&gt; userQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L182">        userQw.eq(&quot;department_id&quot;,id);</span>
+<span class="nc" id="L183">        long userCountInDepartment = iUserService.count(userQw);</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if(userCountInDepartment &gt; 0L){</span>
+<span class="nc" id="L185">            throw new ZwzException(&quot;不能删除包含员工的部门&quot;);</span>
+        }
+<span class="nc" id="L187">        Department department = iDepartmentService.getById(id);</span>
+<span class="nc" id="L188">        Department parentDepartment = null;</span>
+<span class="nc bnc" id="L189" title="All 4 branches missed.">        if(department != null &amp;&amp; !ZwzNullUtils.isNull(department.getParentId())){</span>
+<span class="nc" id="L190">            parentDepartment = iDepartmentService.getById(department.getParentId());</span>
+        }
+<span class="nc" id="L192">        iDepartmentService.removeById(id);</span>
+<span class="nc" id="L193">        QueryWrapper&lt;DepartmentHeader&gt; dhQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L194">        dhQw.eq(&quot;department_id&quot;,id);</span>
+<span class="nc" id="L195">        iDepartmentHeaderService.remove(dhQw);</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">        if(parentDepartment != null){</span>
+<span class="nc" id="L197">            QueryWrapper&lt;Department&gt; depQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L198">            depQw.eq(&quot;parent_id&quot;,parentDepartment.getId());</span>
+<span class="nc" id="L199">            depQw.orderByAsc(&quot;sort_order&quot;);</span>
+<span class="nc" id="L200">            List&lt;Department&gt; childrenDepartmentList = iDepartmentService.list(depQw);</span>
+<span class="nc bnc" id="L201" title="All 4 branches missed.">            if(childrenDepartmentList == null || childrenDepartmentList.size() &lt; 1){</span>
+<span class="nc" id="L202">                parentDepartment.setIsParent(false);</span>
+<span class="nc" id="L203">                iDepartmentService.saveOrUpdate(parentDepartment);</span>
+            }
+        }
+<span class="nc" id="L206">        QueryWrapper&lt;Department&gt; depQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L207">        depQw.eq(&quot;parent_id&quot;,id);</span>
+<span class="nc" id="L208">        depQw.orderByAsc(&quot;sort_order&quot;);</span>
+<span class="nc" id="L209">        List&lt;Department&gt; departmentList = iDepartmentService.list(depQw);</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">        for(Department judgeDepartment : departmentList){</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">            if(!CommonUtil.judgeIds(judgeDepartment.getId(), ids)){</span>
+<span class="nc" id="L212">                deleteRecursion(judgeDepartment.getId(), ids);</span>
+            }
+<span class="nc" id="L214">        }</span>
+<span class="nc" id="L215">    }</span>
+
+    @ApiOperation(value = &quot;增加一级部门标识&quot;)
+    public List&lt;Department&gt; setInfo(List&lt;Department&gt; list) {
+<span class="nc" id="L219">        list.forEach(item -&gt; {</span>
+<span class="nc bnc" id="L220" title="All 2 branches missed.">            if(!Objects.equals(CommonConstant.PARENT_ID,item.getParentId())){</span>
+<span class="nc" id="L221">                Department parentDepartment = iDepartmentService.getById(item.getParentId());</span>
+<span class="nc bnc" id="L222" title="All 2 branches missed.">                if(parentDepartment == null) {</span>
+<span class="nc" id="L223">                    item.setParentTitle(&quot;无&quot;);</span>
+                } else {
+<span class="nc" id="L225">                    item.setParentTitle(parentDepartment.getTitle());</span>
+                }
+<span class="nc" id="L227">            }else{</span>
+<span class="nc" id="L228">                item.setParentTitle(ONE_LEVEL_PARENT_TITLE);</span>
+            }
+<span class="nc" id="L230">            QueryWrapper&lt;DepartmentHeader&gt; dh1 = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L231">            dh1.eq(&quot;department_id&quot;,item.getId());</span>
+<span class="nc" id="L232">            dh1.eq(&quot;type&quot;,0);</span>
+<span class="nc" id="L233">            List&lt;DepartmentHeader&gt; headerList1 = iDepartmentHeaderService.list(dh1);</span>
+<span class="nc" id="L234">            List&lt;String&gt; mainHeaderList = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L235" title="All 2 branches missed.">            for (DepartmentHeader dh : headerList1) {</span>
+<span class="nc" id="L236">                mainHeaderList.add(dh.getUserId());</span>
+<span class="nc" id="L237">            }</span>
+<span class="nc" id="L238">            item.setMainHeader(mainHeaderList);</span>
+
+<span class="nc" id="L240">            QueryWrapper&lt;DepartmentHeader&gt; dh2 = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L241">            dh2.eq(&quot;department_id&quot;,item.getId());</span>
+<span class="nc" id="L242">            dh2.eq(&quot;type&quot;,1);</span>
+<span class="nc" id="L243">            List&lt;DepartmentHeader&gt; headerList2 = iDepartmentHeaderService.list(dh2);</span>
+<span class="nc" id="L244">            List&lt;String&gt; viceHeaderList = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">            for (DepartmentHeader dh : headerList2) {</span>
+<span class="nc" id="L246">                viceHeaderList.add(dh.getUserId());</span>
+<span class="nc" id="L247">            }</span>
+<span class="nc" id="L248">            item.setViceHeader(viceHeaderList);</span>
+<span class="nc" id="L249">        });</span>
+<span class="nc" id="L250">        return list;</span>
+    }
+
+    @ApiOperation(value = &quot;添加模拟搜索标志&quot;)
+    private String addLikeStr(String str) {
+<span class="nc" id="L255">        return &quot;%&quot; + str + &quot;%&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

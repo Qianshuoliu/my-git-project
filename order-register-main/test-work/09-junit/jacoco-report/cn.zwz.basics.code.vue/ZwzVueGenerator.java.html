@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ZwzVueGenerator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.code.vue</a> &gt; <span class="el_source">ZwzVueGenerator.java</span></div><h1>ZwzVueGenerator.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.code.vue;
+
+import cn.hutool.core.util.StrUtil;
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.code.bean.Field;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiOperation;
+import org.beetl.core.Configuration;
+import org.beetl.core.GroupTemplate;
+import org.beetl.core.Template;
+import org.beetl.core.resource.ClasspathResourceLoader;
+import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.util.*;
+
+@RestController
+@Api(tags = &quot;Vue代码生成&quot;)
+@RequestMapping(value = &quot;/zwz/generate&quot;)
+<span class="nc" id="L23">public class ZwzVueGenerator {</span>
+
+    @RequestMapping(value = &quot;/table/{vueName}/{rowNum}&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;生成前端Vue表格代码&quot;)
+    public Result&lt;Object&gt; createTable(@PathVariable String vueName,@PathVariable Integer rowNum,@RequestBody List&lt;Field&gt; fields) throws IOException {
+<span class="nc" id="L28">        Map&lt;String, String&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L29">        map.put(&quot;component&quot;, generate(&quot;tableIndex.btl&quot;, false, vueName, rowNum, fields));</span>
+<span class="nc" id="L30">        map.put(&quot;componentApi&quot;, generate(&quot;tableIndex.btl&quot;, true, vueName, rowNum, fields));</span>
+<span class="nc" id="L31">        map.put(&quot;add&quot;, generate(&quot;add.btl&quot;, false, vueName, rowNum, fields));</span>
+<span class="nc" id="L32">        map.put(&quot;addApi&quot;, generate(&quot;add.btl&quot;, true, vueName, rowNum, fields));</span>
+<span class="nc" id="L33">        map.put(&quot;edit&quot;, generate(&quot;edit.btl&quot;, false, vueName, rowNum, fields));</span>
+<span class="nc" id="L34">        map.put(&quot;editApi&quot;, generate(&quot;edit.btl&quot;, true, vueName, rowNum, fields));</span>
+<span class="nc" id="L35">        map.put(&quot;single&quot;, generate(&quot;table.btl&quot;, false, vueName, rowNum, fields));</span>
+<span class="nc" id="L36">        map.put(&quot;singleApi&quot;, generate(&quot;table.btl&quot;, true, vueName, rowNum, fields));</span>
+<span class="nc" id="L37">        map.put(&quot;api&quot;, generate(&quot;api.btl&quot;, true, vueName, rowNum, fields));</span>
+<span class="nc" id="L38">        return ResultUtil.data(map);</span>
+    }
+
+    @RequestMapping(value = &quot;/tree/{vueName}/{rowNum}&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;生成前端Vue树形代码&quot;)
+    public Result&lt;Object&gt; createTree(@PathVariable String vueName,@PathVariable Integer rowNum,@RequestBody List&lt;Field&gt; fields) throws IOException {
+<span class="nc" id="L44">        Map&lt;String, String&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L45">        map.put(&quot;result&quot;, generate(&quot;tree.btl&quot;, false, vueName, rowNum, fields));</span>
+<span class="nc" id="L46">        map.put(&quot;resultApi&quot;, generate(&quot;tree.btl&quot;, true, vueName, rowNum, fields));</span>
+<span class="nc" id="L47">        map.put(&quot;api&quot;, generate(&quot;treeApi.btl&quot;, true, vueName, rowNum, fields));</span>
+<span class="nc" id="L48">        return ResultUtil.data(map);</span>
+    }
+
+    @RequestMapping(value = &quot;/getEntityData/{path}&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;生成实体类的前端代码&quot;)
+    public Result&lt;Object&gt; getEntityData(@PathVariable String path) {
+<span class="nc" id="L54">        String result = null;</span>
+        try {
+<span class="nc" id="L56">            result = generateEntityData(path);</span>
+<span class="nc" id="L57">        } catch (Exception e) {</span>
+<span class="nc" id="L58">            return ResultUtil.error(&quot;实体类已被删除&quot;);</span>
+<span class="nc" id="L59">        }</span>
+<span class="nc" id="L60">        return ResultUtil.data(result);</span>
+    }
+
+    public String generateEntityData(String path) throws Exception {
+<span class="nc" id="L64">        Class c = Class.forName(path);</span>
+<span class="nc" id="L65">        Object obj = c.getDeclaredConstructor().newInstance();</span>
+<span class="nc" id="L66">        String start = &quot;{\n&quot; +&quot;    \&quot;data\&quot;: [&quot;;</span>
+<span class="nc" id="L67">        String end = &quot;\n    ]\n&quot; + &quot;}&quot;;</span>
+<span class="nc" id="L68">        String fieldAll = &quot;&quot;;</span>
+<span class="nc" id="L69">        java.lang.reflect.Field[] fields = obj.getClass().getDeclaredFields();</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        for (int i = 0; i &lt; fields.length; i++) {</span>
+<span class="nc" id="L71">            java.lang.reflect.Field field = fields[i];</span>
+<span class="nc" id="L72">            field.setAccessible(true);</span>
+            // 字段名
+<span class="nc" id="L74">            String fieldName = field.getName();</span>
+<span class="nc" id="L75">            String fieldType = field.getType().getName();</span>
+            // 白名单
+<span class="nc bnc" id="L77" title="All 12 branches missed.">            if(&quot;serialVersionUID&quot;.equals(fieldName)||&quot;actBusinessId&quot;.equals(fieldName)||&quot;applyUser&quot;.equals(fieldName)||&quot;routeName&quot;.equals(fieldName)||&quot;procInstId&quot;.equals(fieldName)||&quot;applyTime&quot;.equals(fieldName)){</span>
+<span class="nc" id="L78">                continue;</span>
+            }
+            // 注解
+<span class="nc" id="L81">            ApiModelProperty myFieldAnnotation = field.getAnnotation(ApiModelProperty.class);</span>
+<span class="nc" id="L82">            String fieldNameCN = fieldName;</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            if (myFieldAnnotation != null) {</span>
+<span class="nc" id="L84">                fieldNameCN = myFieldAnnotation.value();</span>
+            }
+<span class="nc bnc" id="L86" title="All 4 branches missed.">            fieldNameCN = (fieldNameCN == null || fieldNameCN == &quot;&quot;) ? fieldName : fieldNameCN;</span>
+<span class="nc" id="L87">            String type = &quot;text&quot;;</span>
+<span class="nc" id="L88">            String searchType = &quot;text&quot;;</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if (fieldType.contains(&quot;Date&quot;)) {</span>
+<span class="nc" id="L90">                type = &quot;date&quot;;</span>
+<span class="nc" id="L91">                searchType = &quot;daterange&quot;;</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">            } else if (fieldType.contains(&quot;BigDecimal&quot;)) {</span>
+<span class="nc" id="L93">                type = &quot;number&quot;;</span>
+            }
+<span class="nc" id="L95">            String fieldJson = &quot;\n        {\n&quot; +</span>
+                    &quot;            \&quot;sortOrder\&quot;: &quot; + i + &quot;,\n&quot; +
+                    &quot;            \&quot;field\&quot;: \&quot;&quot; + fieldName + &quot;\&quot;,\n&quot; +
+                    &quot;            \&quot;name\&quot;: \&quot;&quot; + fieldNameCN + &quot;\&quot;,\n&quot; +
+                    &quot;            \&quot;level\&quot;: \&quot;2\&quot;,\n&quot; +
+                    &quot;            \&quot;tableShow\&quot;: true,\n&quot; +
+                    &quot;            \&quot;editable\&quot;: true,\n&quot; +
+                    &quot;            \&quot;type\&quot;: \&quot;&quot; + type + &quot;\&quot;,\n&quot; +
+                    &quot;            \&quot;searchType\&quot;: \&quot;&quot; + searchType + &quot;\&quot;,\n&quot; +
+                    &quot;            \&quot;searchLevel\&quot;: \&quot;2\&quot;,\n&quot; +
+                    &quot;            \&quot;validate\&quot;: false,\n&quot; +
+                    &quot;            \&quot;searchable\&quot;: true,\n&quot; +
+                    &quot;            \&quot;sortable\&quot;: false,\n&quot; +
+                    &quot;            \&quot;defaultSort\&quot;: false,\n&quot; +
+                    &quot;            \&quot;defaultSortType\&quot;: \&quot;desc\&quot;\n&quot; +
+                    &quot;        }&quot;;
+<span class="nc bnc" id="L111" title="All 2 branches missed.">            String splitChar = fieldAll == &quot;&quot; ? &quot;&quot; : &quot;,&quot;;</span>
+<span class="nc" id="L112">            fieldAll = fieldAll + splitChar + fieldJson;</span>
+        }
+<span class="nc" id="L114">        return start + fieldAll + end;</span>
+    }
+
+    public String generate(String template, boolean api, String vueName, Integer rowNum, List&lt;Field&gt; fields) throws IOException {
+<span class="nc" id="L118">        ClasspathResourceLoader resourceLoader = new ClasspathResourceLoader(&quot;/template/vue/&quot;);</span>
+<span class="nc" id="L119">        Configuration cfg = Configuration.defaultConfiguration();</span>
+<span class="nc" id="L120">        GroupTemplate gt = new GroupTemplate(resourceLoader, cfg);</span>
+<span class="nc" id="L121">        Template tableTemplate = gt.getTemplate(template);</span>
+<span class="nc" id="L122">        Collections.sort(fields, Comparator.comparing(Field::getSortOrder));</span>
+<span class="nc" id="L123">        tableTemplate.binding(&quot;api&quot;, api);</span>
+<span class="nc" id="L124">        tableTemplate.binding(&quot;vueName&quot;, name(vueName, false));</span>
+<span class="nc" id="L125">        tableTemplate.binding(&quot;apiName&quot;, name(vueName, true));</span>
+<span class="nc" id="L126">        tableTemplate.binding(&quot;fields&quot;, fields);</span>
+<span class="nc" id="L127">        Boolean upload = false, uploadThumb = false, wangEditor = false, quill = false, password = false;</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">        for(Field f:fields){</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">            if(Objects.equals(&quot;wangEditor&quot;,f.getType())){</span>
+<span class="nc" id="L130">                wangEditor = true;</span>
+            }
+<span class="nc bnc" id="L132" title="All 2 branches missed.">            if(Objects.equals(&quot;uploadThumb&quot;,f.getType())){</span>
+<span class="nc" id="L133">                uploadThumb = true;</span>
+            }
+<span class="nc bnc" id="L135" title="All 2 branches missed.">            if(Objects.equals(&quot;upload&quot;,f.getType())){</span>
+<span class="nc" id="L136">                upload = true;</span>
+            }
+<span class="nc bnc" id="L138" title="All 2 branches missed.">            if(Objects.equals(&quot;password&quot;,f.getType())){</span>
+<span class="nc" id="L139">                password = true;</span>
+            }
+<span class="nc bnc" id="L141" title="All 2 branches missed.">            if(Objects.equals(&quot;quill&quot;,f.getType())){</span>
+<span class="nc" id="L142">                quill = true;</span>
+            }
+<span class="nc" id="L144">        }</span>
+<span class="nc" id="L145">        tableTemplate.binding(&quot;wangEditor&quot;, wangEditor);</span>
+<span class="nc" id="L146">        tableTemplate.binding(&quot;uploadThumb&quot;, uploadThumb);</span>
+<span class="nc" id="L147">        tableTemplate.binding(&quot;upload&quot;, upload);</span>
+<span class="nc" id="L148">        tableTemplate.binding(&quot;password&quot;, password);</span>
+<span class="nc" id="L149">        tableTemplate.binding(&quot;quill&quot;, quill);</span>
+<span class="nc bnc" id="L150" title="All 4 branches missed.">        if(Objects.equals(&quot;table.btl&quot;,template) || Objects.equals(&quot;tableIndex.btl&quot;,template)){</span>
+<span class="nc" id="L151">            Boolean daterangeSearch = false;</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">            for(Field f:fields){</span>
+<span class="nc bnc" id="L153" title="All 4 branches missed.">                if(f.getSearchable() &amp;&amp; Objects.equals(&quot;daterange&quot;,f.getSearchType())){</span>
+<span class="nc" id="L154">                    daterangeSearch = true;</span>
+                }
+<span class="nc" id="L156">            }</span>
+<span class="nc" id="L157">            tableTemplate.binding(&quot;daterangeSearch&quot;, daterangeSearch);</span>
+            // 是否隐藏搜索
+<span class="nc" id="L159">            Boolean hideSearchFlag = false;</span>
+<span class="nc" id="L160">            List&lt;Field&gt; firstTwo = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L161">            List&lt;Field&gt; rest = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L162">            Integer count = 0;</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">            for(Field field : fields){</span>
+<span class="nc bnc" id="L164" title="All 2 branches missed.">                if(field.getSearchable()){</span>
+<span class="nc" id="L165">                    count++;</span>
+<span class="nc bnc" id="L166" title="All 2 branches missed.">                    if(count &lt; 3){</span>
+<span class="nc" id="L167">                        firstTwo.add(field);</span>
+                    }else{
+<span class="nc" id="L169">                        rest.add(field);</span>
+                    }
+                }
+<span class="nc" id="L172">            }</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">            if(count &gt; 5){</span>
+<span class="nc" id="L174">                hideSearchFlag = true;</span>
+<span class="nc" id="L175">                tableTemplate.binding(&quot;firstTwo&quot;, firstTwo);</span>
+<span class="nc" id="L176">                tableTemplate.binding(&quot;rest&quot;, rest);</span>
+            }
+<span class="nc" id="L178">            tableTemplate.binding(&quot;searchSize&quot;, count);</span>
+<span class="nc" id="L179">            tableTemplate.binding(&quot;hideSearch&quot;, hideSearchFlag);</span>
+            // 默认排序
+<span class="nc" id="L181">            String defaultSort = &quot;&quot;;</span>
+<span class="nc" id="L182">            String defaultSortType = &quot;&quot;;</span>
+<span class="nc bnc" id="L183" title="All 2 branches missed.">            for(Field field : fields){</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">                if(field.getDefaultSort()){</span>
+<span class="nc" id="L185">                    defaultSort = field.getField();</span>
+<span class="nc" id="L186">                    defaultSortType = field.getDefaultSortType();</span>
+<span class="nc" id="L187">                    break;</span>
+                }
+<span class="nc" id="L189">            }</span>
+<span class="nc" id="L190">            tableTemplate.binding(&quot;defaultSort&quot;, defaultSort);</span>
+<span class="nc" id="L191">            tableTemplate.binding(&quot;defaultSortType&quot;, defaultSortType);</span>
+        }
+<span class="nc" id="L193">        tableTemplate.binding(&quot;wangEditorWidth&quot;, &quot;100%&quot;);</span>
+<span class="nc" id="L194">        tableTemplate.binding(&quot;quillWidth&quot;, &quot;100%&quot;);</span>
+<span class="nc" id="L195">        tableTemplate.binding(&quot;toQuill&quot;, false);</span>
+<span class="nc" id="L196">        tableTemplate.binding(&quot;rowNum&quot;, rowNum);</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        if(rowNum == 1){</span>
+            // 一行一列
+<span class="nc" id="L199">            tableTemplate.binding(&quot;modalWidth&quot;, 500);</span>
+<span class="nc" id="L200">            tableTemplate.binding(&quot;width&quot;, &quot;100%&quot;);</span>
+<span class="nc" id="L201">            tableTemplate.binding(&quot;editWidth&quot;, &quot;100%&quot;);</span>
+<span class="nc" id="L202">            tableTemplate.binding(&quot;itemWidth&quot;, &quot;&quot;);</span>
+<span class="nc" id="L203">            tableTemplate.binding(&quot;span&quot;, &quot;9&quot;);</span>
+<span class="nc bnc" id="L204" title="All 4 branches missed.">            if(Objects.equals(template,&quot;table.btl&quot;) || Objects.equals(template,&quot;tree.btl&quot;)) {</span>
+<span class="nc" id="L205">                tableTemplate.binding(&quot;toQuill&quot;, true);</span>
+            }
+<span class="nc bnc" id="L207" title="All 4 branches missed.">            if(Objects.equals(template,&quot;add.btl&quot;) || Objects.equals(template,&quot;edit.btl&quot;)) {</span>
+<span class="nc" id="L208">                tableTemplate.binding(&quot;width&quot;, &quot;570px&quot;);</span>
+<span class="nc" id="L209">                tableTemplate.binding(&quot;rowNum&quot;, 1);</span>
+            }
+<span class="nc bnc" id="L211" title="All 2 branches missed.">        } else if(rowNum == 2){</span>
+            // 一行二列
+<span class="nc" id="L213">            tableTemplate.binding(&quot;modalWidth&quot;, 770);</span>
+<span class="nc" id="L214">            tableTemplate.binding(&quot;width&quot;, &quot;250px&quot;);</span>
+<span class="nc" id="L215">            tableTemplate.binding(&quot;editWidth&quot;, &quot;250px&quot;);</span>
+<span class="nc" id="L216">            tableTemplate.binding(&quot;itemWidth&quot;, &quot;350px&quot;);</span>
+<span class="nc" id="L217">            tableTemplate.binding(&quot;span&quot;, &quot;17&quot;);</span>
+<span class="nc bnc" id="L218" title="All 4 branches missed.">            if(Objects.equals(template,&quot;table.btl&quot;) || Objects.equals(template,&quot;tree.btl&quot;)) {</span>
+<span class="nc" id="L219">                tableTemplate.binding(&quot;toQuill&quot;, true);</span>
+<span class="nc" id="L220">                tableTemplate.binding(&quot;quillWidth&quot;, &quot;610px&quot;);</span>
+            }
+<span class="nc bnc" id="L222" title="All 4 branches missed.">            if(Objects.equals(template,&quot;add.btl&quot;) || Objects.equals(template,&quot;edit.btl&quot;)) {</span>
+<span class="nc" id="L223">                tableTemplate.binding(&quot;width&quot;, &quot;570px&quot;);</span>
+<span class="nc" id="L224">                tableTemplate.binding(&quot;rowNum&quot;, 1);</span>
+            }
+<span class="nc bnc" id="L226" title="All 2 branches missed.">        } else if(rowNum == 3){</span>
+            // 一行三列
+<span class="nc" id="L228">            tableTemplate.binding(&quot;modalWidth&quot;, 980);</span>
+<span class="nc" id="L229">            tableTemplate.binding(&quot;width&quot;, &quot;200px&quot;);</span>
+<span class="nc" id="L230">            tableTemplate.binding(&quot;editWidth&quot;, &quot;200px&quot;);</span>
+<span class="nc" id="L231">            tableTemplate.binding(&quot;itemWidth&quot;, &quot;300px&quot;);</span>
+<span class="nc" id="L232">            tableTemplate.binding(&quot;span&quot;, &quot;17&quot;);</span>
+<span class="nc bnc" id="L233" title="All 4 branches missed.">            if(Objects.equals(template,&quot;table.btl&quot;) || Objects.equals(template,&quot;tree.btl&quot;)) {</span>
+<span class="nc" id="L234">                tableTemplate.binding(&quot;quillWidth&quot;, &quot;820px&quot;);</span>
+<span class="nc" id="L235">                tableTemplate.binding(&quot;wangEditorWidth&quot;, &quot;820px&quot;);</span>
+            }
+<span class="nc bnc" id="L237" title="All 4 branches missed.">            if(Objects.equals(template,&quot;add.btl&quot;) || Objects.equals(template,&quot;edit.btl&quot;)) {</span>
+<span class="nc" id="L238">                tableTemplate.binding(&quot;width&quot;, &quot;570px&quot;);</span>
+<span class="nc" id="L239">                tableTemplate.binding(&quot;rowNum&quot;, 1);</span>
+            }
+<span class="nc bnc" id="L241" title="All 2 branches missed.">        } else if(rowNum == 4) {</span>
+            // 一行四列
+<span class="nc" id="L243">            tableTemplate.binding(&quot;modalWidth&quot;, 1130);</span>
+<span class="nc" id="L244">            tableTemplate.binding(&quot;width&quot;, &quot;160px&quot;);</span>
+<span class="nc" id="L245">            tableTemplate.binding(&quot;editWidth&quot;, &quot;160px&quot;);</span>
+<span class="nc" id="L246">            tableTemplate.binding(&quot;itemWidth&quot;, &quot;260px&quot;);</span>
+<span class="nc" id="L247">            tableTemplate.binding(&quot;span&quot;, &quot;17&quot;);</span>
+<span class="nc bnc" id="L248" title="All 4 branches missed.">            if(Objects.equals(template,&quot;table.btl&quot;) || Objects.equals(template,&quot;tree.btl&quot;)) {</span>
+<span class="nc" id="L249">                tableTemplate.binding(&quot;quillWidth&quot;, &quot;970px&quot;);</span>
+<span class="nc" id="L250">                tableTemplate.binding(&quot;wangEditorWidth&quot;, &quot;970px&quot;);</span>
+            }
+<span class="nc bnc" id="L252" title="All 4 branches missed.">            if(Objects.equals(template,&quot;add.btl&quot;) || Objects.equals(template,&quot;edit.btl&quot;)) {</span>
+<span class="nc" id="L253">                tableTemplate.binding(&quot;width&quot;, &quot;570px&quot;);</span>
+<span class="nc" id="L254">                tableTemplate.binding(&quot;rowNum&quot;, 1);</span>
+            }
+        } else{
+            // 不满足的情况
+<span class="nc" id="L258">            throw new ZwzException(&quot;一行的输入栏只能为1到4列&quot;);</span>
+        }
+<span class="nc" id="L260">        return tableTemplate.render();</span>
+    }
+
+    /**
+     * 首字母是否大小写
+     * @param name
+     * @param isFirstUpper
+     * @return
+     */
+    public static String name(String name, boolean isFirstUpper){
+
+<span class="nc bnc" id="L271" title="All 2 branches missed.">        if(StrUtil.isBlank(name)){</span>
+<span class="nc" id="L272">            throw new ZwzException(&quot;name不能为空&quot;);</span>
+        }
+
+<span class="nc bnc" id="L275" title="All 2 branches missed.">        if(name.length()==1){</span>
+<span class="nc bnc" id="L276" title="All 2 branches missed.">            if(isFirstUpper){</span>
+<span class="nc" id="L277">                return name.toUpperCase();</span>
+            } else {
+<span class="nc" id="L279">                return name.toLowerCase();</span>
+            }
+        }
+
+<span class="nc" id="L283">        StringBuffer sb = new StringBuffer();</span>
+<span class="nc bnc" id="L284" title="All 2 branches missed.">        if(isFirstUpper){</span>
+<span class="nc" id="L285">            sb.append(Character.toUpperCase(name.charAt(0)));</span>
+        } else {
+<span class="nc" id="L287">            sb.append(Character.toLowerCase(name.charAt(0)));</span>
+        }
+<span class="nc" id="L289">        sb.append(name.substring(1));</span>
+<span class="nc" id="L290">        return sb.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

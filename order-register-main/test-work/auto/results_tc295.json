@@ -1,0 +1,9 @@
+{
+  "TC-295": {
+    "title": "网络断开提示",
+    "expected": "给出明确网络错误提示",
+    "actual": "CDP 将浏览器置为离线后点击菜单并触发搜索：无任何 .ivu-message/-notice 错误提示，仅存在一个与网络无关的静态弹窗（在线状态下同样出现「1.XXX 2.XXX…」占位内容）；直接 fetch 返回 FETCH_FAILED:Failed to fetch，请求静默失败，页面无反馈",
+    "status": "失败",
+    "defect": "BUG-038"
+  }
+}

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Entity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.code.bean</a> &gt; <span class="el_source">Entity.java</span></div><h1>Entity.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.code.bean;
+
+import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * @author 郑为中
+ */
+<span class="nc bnc" id="L11" title="All 110 branches missed.">@Data</span>
+<span class="nc" id="L12">@NoArgsConstructor</span>
+<span class="nc" id="L13">@AllArgsConstructor</span>
+public class Entity {
+
+    @ApiModelProperty(value = &quot;控制器层包&quot;)
+<span class="nc" id="L17">    private String controllerPackage;</span>
+
+    @ApiModelProperty(value = &quot;服务层实现包&quot;)
+<span class="nc" id="L20">    private String serviceImplPackage;</span>
+
+    @ApiModelProperty(value = &quot;服务层接口包&quot;)
+<span class="nc" id="L23">    private String servicePackage;</span>
+
+    @ApiModelProperty(value = &quot;数据链路层包&quot;)
+<span class="nc" id="L26">    private String daoPackage;</span>
+
+    @ApiModelProperty(value = &quot;实体VO包&quot;)
+<span class="nc" id="L29">    private String entityPackage;</span>
+
+    @ApiModelProperty(value = &quot;类名&quot;)
+<span class="nc" id="L32">    private String className;</span>
+
+    @ApiModelProperty(value = &quot;类名小写&quot;)
+<span class="nc" id="L35">    private String classNameLowerCase;</span>
+
+    @ApiModelProperty(value = &quot;备注&quot;)
+<span class="nc" id="L38">    private String description;</span>
+
+    @ApiModelProperty(value = &quot;作者&quot;)
+<span class="nc" id="L41">    private String author;</span>
+
+    @ApiModelProperty(value = &quot;表名&quot;)
+<span class="nc" id="L44">    private String tableName;</span>
+
+    @ApiModelProperty(value = &quot;主键数据类型&quot;)
+<span class="nc" id="L47">    private String primaryKeyType;</span>
+
+    @ApiModelProperty(value = &quot;是否树状&quot;)
+<span class="nc" id="L50">    private Boolean isTree;</span>
+
+    @ApiModelProperty(value = &quot;是否流程&quot;)
+<span class="nc" id="L53">    private Boolean activiti;</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

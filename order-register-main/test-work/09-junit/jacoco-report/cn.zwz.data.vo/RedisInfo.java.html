@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RedisInfo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.vo</a> &gt; <span class="el_source">RedisInfo.java</span></div><h1>RedisInfo.java</h1><pre class="source lang-java linenums">package cn.zwz.data.vo;
+
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * @author 郑为中
+ */
+<span class="nc bnc" id="L12" title="All 30 branches missed.">@Data</span>
+public class RedisInfo {
+
+<span class="nc" id="L15">    private static Map&lt;String, String&gt; map = new HashMap&lt;&gt;();</span>
+
+    static {
+<span class="nc" id="L18">        map.put(&quot;redis_version&quot;, &quot;Redis 服务器版本&quot;);</span>
+<span class="nc" id="L19">        map.put(&quot;os&quot;, &quot;Redis 服务器的宿主操作系统&quot;);</span>
+<span class="nc" id="L20">        map.put(&quot;arch_bits&quot;, &quot; 架构（32 或 64 位）&quot;);</span>
+<span class="nc" id="L21">        map.put(&quot;multiplexing_api&quot;, &quot;Redis 所使用的事件处理机制&quot;);</span>
+<span class="nc" id="L22">        map.put(&quot;gcc_version&quot;, &quot;编译 Redis 时所使用的 GCC 版本&quot;);</span>
+<span class="nc" id="L23">        map.put(&quot;process_id&quot;, &quot;服务器进程的 PID&quot;);</span>
+<span class="nc" id="L24">        map.put(&quot;run_id&quot;, &quot;Redis 服务器的随机标识符（用于 Sentinel 和集群）&quot;);</span>
+<span class="nc" id="L25">        map.put(&quot;tcp_port&quot;, &quot;TCP/IP 监听端口&quot;);</span>
+<span class="nc" id="L26">        map.put(&quot;uptime_in_seconds&quot;, &quot;自 Redis 服务器启动以来，经过的秒数&quot;);</span>
+<span class="nc" id="L27">        map.put(&quot;uptime_in_days&quot;, &quot;自 Redis 服务器启动以来，经过的天数&quot;);</span>
+<span class="nc" id="L28">        map.put(&quot;lru_clock&quot;, &quot; 以分钟为单位进行自增的时钟，用于 LRU 管理&quot;);</span>
+<span class="nc" id="L29">        map.put(&quot;connected_clients&quot;, &quot;已连接客户端的数量（不包括通过从属服务器连接的客户端）&quot;);</span>
+<span class="nc" id="L30">        map.put(&quot;client_longest_output_list&quot;, &quot;当前连接的客户端当中，最长的输出列表&quot;);</span>
+<span class="nc" id="L31">        map.put(&quot;client_longest_input_buf&quot;, &quot;当前连接的客户端当中，最大输入缓存&quot;);</span>
+<span class="nc" id="L32">        map.put(&quot;blocked_clients&quot;, &quot;正在等待阻塞命令（BLPOP、BRPOP、BRPOPLPUSH）的客户端的数量&quot;);</span>
+<span class="nc" id="L33">        map.put(&quot;used_memory&quot;, &quot;由 Redis 分配器分配的内存总量，以字节（byte）为单位&quot;);</span>
+<span class="nc" id="L34">        map.put(&quot;used_memory_human&quot;, &quot;以人类可读的格式返回 Redis 分配的内存总量&quot;);</span>
+<span class="nc" id="L35">        map.put(&quot;used_memory_rss&quot;, &quot;从操作系统的角度，返回 Redis 已分配的内存总量（俗称常驻集大小）。这个值和 top 、 ps 等命令的输出一致&quot;);</span>
+<span class="nc" id="L36">        map.put(&quot;used_memory_peak&quot;, &quot; Redis 的内存消耗峰值(以字节为单位)&quot;);</span>
+<span class="nc" id="L37">        map.put(&quot;used_memory_peak_human&quot;, &quot;以人类可读的格式返回 Redis 的内存消耗峰值&quot;);</span>
+<span class="nc" id="L38">        map.put(&quot;used_memory_lua&quot;, &quot;Lua 引擎所使用的内存大小（以字节为单位）&quot;);</span>
+
+<span class="nc" id="L40">        map.put(&quot;redis_mode&quot;, &quot;运行模式，单机（standalone）或者集群（cluster）&quot;);</span>
+<span class="nc" id="L41">        map.put(&quot;executable&quot;, &quot;server脚本目录&quot;);</span>
+<span class="nc" id="L42">        map.put(&quot;config_file&quot;, &quot;配置文件目录&quot;);</span>
+<span class="nc" id="L43">        map.put(&quot;used_memory_rss_human&quot;, &quot;以人类可读的方式返回 Redis 已分配的内存总量&quot;);</span>
+<span class="nc" id="L44">        map.put(&quot;used_memory_peak_perc&quot;, &quot;内存使用率峰值&quot;);</span>
+<span class="nc" id="L45">        map.put(&quot;total_system_memory&quot;, &quot;系统总内存&quot;);</span>
+<span class="nc" id="L46">        map.put(&quot;total_system_memory_human&quot;, &quot;以人类可读的方式返回系统总内存&quot;);</span>
+<span class="nc" id="L47">        map.put(&quot;used_memory_lua_human&quot;, &quot;以人类可读的方式返回Lua 引擎所使用的内存大小&quot;);</span>
+<span class="nc" id="L48">        map.put(&quot;maxmemory&quot;, &quot;最大内存限制，0表示无限制&quot;);</span>
+<span class="nc" id="L49">        map.put(&quot;maxmemory_human&quot;, &quot;以人类可读的方式返回最大限制内存&quot;);</span>
+<span class="nc" id="L50">        map.put(&quot;maxmemory_policy&quot;, &quot;超过内存限制后的处理策略&quot;);</span>
+<span class="nc" id="L51">        map.put(&quot;loading&quot;, &quot;服务器是否正在载入持久化文件&quot;);</span>
+<span class="nc" id="L52">        map.put(&quot;rdb_changes_since_last_save&quot;, &quot;离最近一次成功生成rdb文件，写入命令的个数，即有多少个写入命令没有持久化&quot;);</span>
+<span class="nc" id="L53">        map.put(&quot;rdb_bgsave_in_progress&quot;, &quot;服务器是否正在创建rdb文件&quot;);</span>
+<span class="nc" id="L54">        map.put(&quot;rdb_last_bgsave_status&quot;, &quot;最近一次rdb持久化是否成功&quot;);</span>
+<span class="nc" id="L55">        map.put(&quot;rdb_last_bgsave_time_sec&quot;, &quot;最近一次成功生成rdb文件耗时秒数&quot;);</span>
+<span class="nc" id="L56">        map.put(&quot;rdb_current_bgsave_time_sec&quot;, &quot;如果服务器正在创建rdb文件，那么这个域记录的就是当前的创建操作已经耗费的秒数&quot;);</span>
+<span class="nc" id="L57">        map.put(&quot;aof_enabled&quot;, &quot;是否开启了aof&quot;);</span>
+<span class="nc" id="L58">        map.put(&quot;aof_rewrite_in_progress&quot;, &quot;标识aof的rewrite操作是否在进行中&quot;);</span>
+
+<span class="nc" id="L60">        map.put(&quot;aof_last_rewrite_time_sec&quot;, &quot;最近一次aof rewrite耗费的时长&quot;);</span>
+<span class="nc" id="L61">        map.put(&quot;aof_current_rewrite_time_sec&quot;, &quot;如果rewrite操作正在进行，则记录所使用的时间，单位秒&quot;);</span>
+<span class="nc" id="L62">        map.put(&quot;aof_last_bgrewrite_status&quot;, &quot;上次bgrewrite aof操作的状态&quot;);</span>
+<span class="nc" id="L63">        map.put(&quot;aof_last_write_status&quot;, &quot;上次aof写入状态&quot;);</span>
+
+<span class="nc" id="L65">        map.put(&quot;total_commands_processed&quot;, &quot;redis处理的命令数&quot;);</span>
+<span class="nc" id="L66">        map.put(&quot;instantaneous_ops_per_sec&quot;, &quot;redis当前的qps，redis内部较实时的每秒执行的命令数&quot;);</span>
+<span class="nc" id="L67">        map.put(&quot;total_net_input_bytes&quot;, &quot;redis网络入口流量字节数&quot;);</span>
+<span class="nc" id="L68">        map.put(&quot;total_net_output_bytes&quot;, &quot;redis网络出口流量字节数&quot;);</span>
+
+<span class="nc" id="L70">        map.put(&quot;instantaneous_input_kbps&quot;, &quot;redis网络入口kps&quot;);</span>
+<span class="nc" id="L71">        map.put(&quot;instantaneous_output_kbps&quot;, &quot;redis网络出口kps&quot;);</span>
+<span class="nc" id="L72">        map.put(&quot;rejected_connections&quot;, &quot;拒绝的连接个数，redis连接个数达到maxclients限制，拒绝新连接的个数&quot;);</span>
+
+<span class="nc" id="L74">        map.put(&quot;expired_keys&quot;, &quot;运行以来过期的key的数量&quot;);</span>
+<span class="nc" id="L75">        map.put(&quot;evicted_keys&quot;, &quot;运行以来剔除(超过了maxmemory后)的key的数量&quot;);</span>
+<span class="nc" id="L76">        map.put(&quot;keyspace_hits&quot;, &quot;命中次数&quot;);</span>
+<span class="nc" id="L77">        map.put(&quot;keyspace_misses&quot;, &quot;没命中次数&quot;);</span>
+<span class="nc" id="L78">    }</span>
+
+    @ApiModelProperty(value = &quot;Redis键&quot;)
+<span class="nc" id="L81">    private String key;</span>
+
+    @ApiModelProperty(value = &quot;Redis值&quot;)
+<span class="nc" id="L84">    private String value;</span>
+
+    @ApiModelProperty(value = &quot;Redis备注&quot;)
+    private String description;
+
+    public String getDescription() {
+<span class="nc" id="L90">        return map.get(this.key);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreateVerifyCode.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.utils</a> &gt; <span class="el_source">CreateVerifyCode.java</span></div><h1>CreateVerifyCode.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.utils;
+
+import cn.hutool.core.util.StrUtil;
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.data.utils.ZwzNullUtils;
+import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiOperation;
+
+import javax.imageio.ImageIO;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.Random;
+
+/**
+ * 随机字符验证码生成工具类
+ * @author 郑为中
+ */
+public class CreateVerifyCode {
+
+<span class="nc" id="L22">    @ApiModelProperty(value = &quot;验证码&quot;)</span>
+    private String code = null;
+
+<span class="nc" id="L25">    @ApiModelProperty(value = &quot;验证码字符个数&quot;)</span>
+    private int charactersNumber = 4;
+
+<span class="nc" id="L28">    @ApiModelProperty(value = &quot;图片高度&quot;)</span>
+    private int imagePeripheralHeight = 40;
+
+<span class="nc" id="L31">    @ApiModelProperty(value = &quot;图片宽度&quot;)</span>
+    private int imagePeripheralWidth = 160;
+
+<span class="nc" id="L34">    @ApiModelProperty(value = &quot;干扰线数&quot;)</span>
+    private int lineCount = 20;
+
+<span class="nc" id="L37">    @ApiModelProperty(value = &quot;图片Buffer&quot;)</span>
+    private BufferedImage buffImg = null;
+
+<span class="nc" id="L40">    Random random = new Random();</span>
+
+<span class="nc" id="L42">    public CreateVerifyCode() {</span>
+<span class="nc" id="L43">        creatImage();</span>
+<span class="nc" id="L44">    }</span>
+
+<span class="nc" id="L46">    public CreateVerifyCode(int imageWidth, int imageHeight) {</span>
+<span class="nc" id="L47">        this.imagePeripheralWidth = imageWidth;</span>
+<span class="nc" id="L48">        this.imagePeripheralHeight = imageHeight;</span>
+<span class="nc" id="L49">        creatImage();</span>
+<span class="nc" id="L50">    }</span>
+
+<span class="nc" id="L52">    public CreateVerifyCode(int imageWidth, int imageHeight, int codeCount) {</span>
+<span class="nc" id="L53">        this.imagePeripheralWidth = imageWidth;</span>
+<span class="nc" id="L54">        this.imagePeripheralHeight = imageHeight;</span>
+<span class="nc" id="L55">        this.charactersNumber = codeCount;</span>
+<span class="nc" id="L56">        creatImage();</span>
+<span class="nc" id="L57">    }</span>
+
+<span class="nc" id="L59">    public CreateVerifyCode(int imageWidth, int imageHeight, int codeCount, int lineCount) {</span>
+<span class="nc" id="L60">        this.imagePeripheralWidth = imageWidth;</span>
+<span class="nc" id="L61">        this.imagePeripheralHeight = imageHeight;</span>
+<span class="nc" id="L62">        this.charactersNumber = codeCount;</span>
+<span class="nc" id="L63">        this.lineCount = lineCount;</span>
+<span class="nc" id="L64">        creatImage();</span>
+<span class="nc" id="L65">    }</span>
+
+<span class="nc" id="L67">    public CreateVerifyCode(int imageWidth, int imageHeight, int codeCount, int lineCount, String code) {</span>
+<span class="nc" id="L68">        this.imagePeripheralWidth = imageWidth;</span>
+<span class="nc" id="L69">        this.imagePeripheralHeight = imageHeight;</span>
+<span class="nc" id="L70">        this.charactersNumber = codeCount;</span>
+<span class="nc" id="L71">        this.lineCount = lineCount;</span>
+<span class="nc" id="L72">        creatImage(code);</span>
+<span class="nc" id="L73">    }</span>
+
+    /**
+     * 生成图片
+     */
+    private void creatImage() {
+        // 字体的宽度
+<span class="nc" id="L80">        int fontWidth = imagePeripheralWidth / charactersNumber;</span>
+        // 字体的高度
+<span class="nc" id="L82">        int fontHeight = imagePeripheralHeight - 5;</span>
+<span class="nc" id="L83">        int codeY = imagePeripheralHeight - 8;</span>
+
+        // 图像buffer
+<span class="nc" id="L86">        buffImg = new BufferedImage(imagePeripheralWidth, imagePeripheralHeight, BufferedImage.TYPE_INT_RGB);</span>
+<span class="nc" id="L87">        Graphics g = buffImg.getGraphics();</span>
+        //Graphics2D g = buffImg.createGraphics();
+        // 设置背景色
+<span class="nc" id="L90">        g.setColor(getRandColor(200, 250));</span>
+<span class="nc" id="L91">        g.fillRect(0, 0, imagePeripheralWidth, imagePeripheralHeight);</span>
+
+        // 设置字体
+        //Font font1 = getFont(fontHeight);
+<span class="nc" id="L95">        Font font = new Font(&quot;Fixedsys&quot;, Font.BOLD, fontHeight);</span>
+<span class="nc" id="L96">        g.setFont(font);</span>
+
+        // 设置干扰线
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        for (int i = 0; i &lt; lineCount; i++) {</span>
+<span class="nc" id="L100">            int xs = random.nextInt(imagePeripheralWidth);</span>
+<span class="nc" id="L101">            int ys = random.nextInt(imagePeripheralHeight);</span>
+<span class="nc" id="L102">            int xe = xs + random.nextInt(imagePeripheralWidth);</span>
+<span class="nc" id="L103">            int ye = ys + random.nextInt(imagePeripheralHeight);</span>
+<span class="nc" id="L104">            g.setColor(getRandColor(1, 255));</span>
+<span class="nc" id="L105">            g.drawLine(xs, ys, xe, ye);</span>
+        }
+
+        // 添加噪点 噪声率
+<span class="nc" id="L109">        float yawpRate = 0.01f;</span>
+<span class="nc" id="L110">        int area = (int) (yawpRate * imagePeripheralWidth * imagePeripheralHeight);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        for (int i = 0; i &lt; area; i++) {</span>
+<span class="nc" id="L112">            int x = random.nextInt(imagePeripheralWidth);</span>
+<span class="nc" id="L113">            int y = random.nextInt(imagePeripheralHeight);</span>
+
+<span class="nc" id="L115">            buffImg.setRGB(x, y, random.nextInt(255));</span>
+        }
+
+        // 得到随机字符
+<span class="nc" id="L119">        String str1 = randomStr(charactersNumber);</span>
+<span class="nc" id="L120">        this.code = str1;</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">        for (int i = 0; i &lt; charactersNumber; i++) {</span>
+<span class="nc" id="L122">            String strRand = str1.substring(i, i + 1);</span>
+<span class="nc" id="L123">            g.setColor(getRandColor(1, 255));</span>
+<span class="nc" id="L124">            g.drawString(strRand, i*fontWidth+3, codeY);</span>
+        }
+
+<span class="nc" id="L127">    }</span>
+
+    @ApiOperation(value = &quot;图片生成工具类&quot;)
+    private void creatImage(String code) {
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(code)){</span>
+<span class="nc" id="L132">            throw new ZwzException(&quot;图形验证码过期了，再生成个新的哦!&quot;);</span>
+        }
+<span class="nc" id="L134">        this.code = code;</span>
+<span class="nc" id="L135">        buffImg = new BufferedImage(imagePeripheralWidth, imagePeripheralHeight, BufferedImage.TYPE_INT_RGB);</span>
+<span class="nc" id="L136">        Graphics g = buffImg.getGraphics();</span>
+<span class="nc" id="L137">        g.setColor(getRandColor(200, 250));</span>
+<span class="nc" id="L138">        g.fillRect(0, 0, imagePeripheralWidth, imagePeripheralHeight);</span>
+<span class="nc" id="L139">        Font font = new Font(&quot;Fixedsys&quot;, Font.BOLD, imagePeripheralHeight - 5);</span>
+<span class="nc" id="L140">        g.setFont(font);</span>
+<span class="nc" id="L141">        float yawpRate = 0.01f;</span>
+<span class="nc" id="L142">        int area = (int) (yawpRate * imagePeripheralWidth * imagePeripheralHeight);</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">        for (int i = 0; i &lt; area; i++) {</span>
+<span class="nc" id="L144">            buffImg.setRGB(random.nextInt(imagePeripheralWidth), random.nextInt(imagePeripheralHeight), random.nextInt(255));</span>
+        }
+<span class="nc bnc" id="L146" title="All 2 branches missed.">        for (int i = 0; i &lt; lineCount; i++) {</span>
+<span class="nc" id="L147">            int xs = random.nextInt(imagePeripheralWidth);</span>
+<span class="nc" id="L148">            int ys = random.nextInt(imagePeripheralHeight);</span>
+<span class="nc" id="L149">            int xe = xs + random.nextInt(imagePeripheralWidth);</span>
+<span class="nc" id="L150">            int ye = ys + random.nextInt(imagePeripheralHeight);</span>
+<span class="nc" id="L151">            g.setColor(getRandColor(2, 254));</span>
+<span class="nc" id="L152">            g.drawLine(xs, ys, xe, ye);</span>
+        }
+<span class="nc bnc" id="L154" title="All 2 branches missed.">        for (int i = 0; i &lt; code.length(); i++) {</span>
+<span class="nc" id="L155">            String strRand = code.substring(i, i + 1);</span>
+<span class="nc" id="L156">            g.setColor(getRandColor(2, 254));</span>
+<span class="nc" id="L157">            g.drawString(strRand, i * (imagePeripheralWidth / charactersNumber) + 3, imagePeripheralHeight - 8);</span>
+        }
+<span class="nc" id="L159">    }</span>
+
+    @ApiOperation(value = &quot;随机生成验证码&quot;)
+    public String randomStr(int size) {
+<span class="nc" id="L163">        String str1 = &quot;0123456789&quot;;</span>
+<span class="nc" id="L164">        String str2 = &quot;&quot;;</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        for (int i = 0; i &lt; size; i++) {</span>
+<span class="nc" id="L166">            double randomIndex = Math.random();</span>
+<span class="nc" id="L167">            double randomNumber = randomIndex * (str1.length() - 1);</span>
+<span class="nc" id="L168">            str2 += str1.charAt((int) randomNumber);</span>
+        }
+<span class="nc" id="L170">        return str2;</span>
+    }
+
+    @ApiOperation(value = &quot;随机生成验证码颜色&quot;)
+    private Color getRandColor(int color1, int color2) {
+<span class="nc bnc" id="L175" title="All 2 branches missed.">        color1 = color1 &gt; 255 ? 255 : color1;</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        color2 = color2 &gt; 255 ? 255 : color2;</span>
+<span class="nc" id="L177">        return new Color(color1 + random.nextInt(color2 - color1), color1 + random.nextInt(color2 - color1), color1 + random.nextInt(color2 - color1));</span>
+    }
+
+    /**
+     * 产生随机字体
+     */
+    private Font getFont(int size) {
+<span class="nc" id="L184">        Random random = new Random();</span>
+<span class="nc" id="L185">        Font[] font = new Font[5];</span>
+<span class="nc" id="L186">        font[0] = new Font(&quot;Ravie&quot;, Font.PLAIN, size);</span>
+<span class="nc" id="L187">        font[1] = new Font(&quot;Antique Olive Compact&quot;, Font.PLAIN, size);</span>
+<span class="nc" id="L188">        font[2] = new Font(&quot;Fixedsys&quot;, Font.PLAIN, size);</span>
+<span class="nc" id="L189">        font[3] = new Font(&quot;Wide Latin&quot;, Font.PLAIN, size);</span>
+<span class="nc" id="L190">        font[4] = new Font(&quot;Gill Sans Ultra Bold&quot;, Font.PLAIN, size);</span>
+<span class="nc" id="L191">        return font[random.nextInt(5)];</span>
+    }
+
+    // 扭曲方法
+    private void shear(Graphics g, int w1, int h1, Color color) {
+<span class="nc" id="L196">        shearX(g, w1, h1, color);</span>
+<span class="nc" id="L197">        shearY(g, w1, h1, color);</span>
+<span class="nc" id="L198">    }</span>
+
+    private void shearX(Graphics g, int imageWidth, int imageHeight, Color color) {
+<span class="nc" id="L201">        int period = random.nextInt(2);</span>
+<span class="nc bnc" id="L202" title="All 2 branches missed.">        for (int i = 0; i &lt; imageHeight; i ++) {</span>
+<span class="nc" id="L203">            double doubleValue = (double) (period &gt;&gt; 1) * Math.sin((double) i / (double) period + (2.0 * Math.PI * (double) random.nextInt(2)));</span>
+<span class="nc" id="L204">            g.copyArea(0, i, imageWidth, 1, doubleToInteger(doubleValue), 0);</span>
+            // 加边框
+<span class="nc" id="L206">            g.setColor(color);</span>
+<span class="nc" id="L207">            g.drawLine(doubleToInteger(doubleValue), i, 0, i);</span>
+<span class="nc" id="L208">            g.drawLine(doubleToInteger(doubleValue) + imageWidth, i, imageWidth, i);</span>
+        }
+<span class="nc" id="L210">    }</span>
+
+    private Integer doubleToInteger(double number) {
+<span class="nc" id="L213">        return (int) number;</span>
+    }
+
+    private void shearY(Graphics g, int w1, int h1, Color color) {
+<span class="nc" id="L217">        int period = random.nextInt(40) + 10;</span>
+<span class="nc bnc" id="L218" title="All 2 branches missed.">        for (int i = 0; i &lt; w1; i++) {</span>
+<span class="nc" id="L219">            double doubleValue = (double) (period &gt;&gt; 1) * Math.sin((double) i / (double) period + (2.0 * Math.PI * 7.0) / 20.0);</span>
+<span class="nc" id="L220">            g.copyArea(i, 0, 1, h1, 0, doubleToInteger(doubleValue));</span>
+            // 加边框
+<span class="nc" id="L222">            g.setColor(color);</span>
+<span class="nc" id="L223">            g.drawLine(i, doubleToInteger(doubleValue), i, 0);</span>
+<span class="nc" id="L224">            g.drawLine(i, doubleToInteger(doubleValue) + h1, i, h1);</span>
+        }
+<span class="nc" id="L226">    }</span>
+
+    public void write(OutputStream sos) throws IOException {
+<span class="nc" id="L229">        ImageIO.write(buffImg, &quot;png&quot;, sos);</span>
+<span class="nc" id="L230">        sos.close();</span>
+<span class="nc" id="L231">    }</span>
+
+    public BufferedImage getBuffImg() {
+<span class="nc" id="L234">        return buffImg;</span>
+    }
+
+    public String getCode() {
+<span class="nc" id="L238">        return code.toLowerCase();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResultUtil.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.utils</a> &gt; <span class="el_source">ResultUtil.java</span></div><h1>ResultUtil.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.utils;
+
+import cn.zwz.basics.baseVo.Result;
+import io.swagger.annotations.ApiModelProperty;
+
+/**
+ * @author 郑为中
+ */
+public class ResultUtil&lt;T&gt; {
+
+    private Result&lt;T&gt; result;
+
+    private static final String DEFAULR_SUCCESS_STR = &quot;OK&quot;;
+
+    private static final String DEFAULR_FAIL_STR = &quot;操作失败&quot;;
+
+<span class="fc" id="L17">    public ResultUtil(){</span>
+<span class="fc" id="L18">        result = new Result&lt;&gt;();</span>
+<span class="fc" id="L19">        result.setSuccess(true);</span>
+<span class="fc" id="L20">        result.setMessage(DEFAULR_SUCCESS_STR);</span>
+<span class="fc" id="L21">        result.setCode(200);</span>
+<span class="fc" id="L22">    }</span>
+
+    @ApiModelProperty(value = &quot;成功返回数据&quot;)
+    public Result&lt;T&gt; setData(T t){
+<span class="nc" id="L26">        this.result.setResult(t);</span>
+<span class="nc" id="L27">        this.result.setCode(200);</span>
+<span class="nc" id="L28">        return this.result;</span>
+    }
+
+    @ApiModelProperty(value = &quot;成功返回数据和备注&quot;)
+    public Result&lt;T&gt; setDataAndMessage(T t, String msg){
+<span class="nc" id="L33">        this.result.setResult(t);</span>
+<span class="nc" id="L34">        this.result.setCode(200);</span>
+<span class="nc" id="L35">        this.result.setMessage(msg);</span>
+<span class="nc" id="L36">        return this.result;</span>
+    }
+
+    @ApiModelProperty(value = &quot;成功返回备注&quot;)
+    public Result&lt;T&gt; setSuccessMsg(String msg){
+<span class="fc" id="L41">        this.result.setSuccess(true);</span>
+<span class="fc" id="L42">        this.result.setMessage(msg);</span>
+<span class="fc" id="L43">        this.result.setCode(200);</span>
+<span class="fc" id="L44">        this.result.setResult(null);</span>
+<span class="fc" id="L45">        return this.result;</span>
+    }
+
+    @ApiModelProperty(value = &quot;成功返回数据和备注&quot;)
+    public Result&lt;T&gt; setData(T t, String msg){
+<span class="nc" id="L50">        this.result.setResult(t);</span>
+<span class="nc" id="L51">        this.result.setCode(200);</span>
+<span class="nc" id="L52">        this.result.setMessage(msg);</span>
+<span class="nc" id="L53">        return this.result;</span>
+    }
+
+    @ApiModelProperty(value = &quot;错误返回备注&quot;)
+    public Result&lt;T&gt; setErrorMsg(String msg){
+<span class="fc" id="L58">        this.result.setSuccess(false);</span>
+<span class="fc" id="L59">        this.result.setMessage(msg);</span>
+<span class="fc" id="L60">        this.result.setCode(500);</span>
+<span class="fc" id="L61">        return this.result;</span>
+    }
+
+    @ApiModelProperty(value = &quot;错误返回状态码备注&quot;)
+    public Result&lt;T&gt; setErrorMsg(Integer code, String msg){
+<span class="nc" id="L66">        this.result.setSuccess(false);</span>
+<span class="nc" id="L67">        this.result.setMessage(msg);</span>
+<span class="nc" id="L68">        this.result.setCode(code);</span>
+<span class="nc" id="L69">        return this.result;</span>
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; data(T t){
+<span class="nc" id="L73">        return new ResultUtil&lt;T&gt;().setData(t);</span>
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; data(){
+<span class="nc" id="L77">        return new ResultUtil&lt;T&gt;().setData(null);</span>
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; data(T t, String msg){
+<span class="nc" id="L81">        return new ResultUtil&lt;T&gt;().setData(t, msg);</span>
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; error(String msg){
+<span class="fc" id="L85">        return new ResultUtil&lt;T&gt;().setErrorMsg(msg);</span>
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; error(){
+<span class="nc" id="L89">        return new ResultUtil&lt;T&gt;().setErrorMsg(DEFAULR_FAIL_STR);</span>
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; error(Integer code, String msg){
+<span class="nc" id="L93">        return new ResultUtil&lt;T&gt;().setErrorMsg(code, msg);</span>
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; success(String msg){
+<span class="fc" id="L97">        return new ResultUtil&lt;T&gt;().setSuccessMsg(msg);</span>
+    }
+
+    public static &lt;T&gt; Result&lt;T&gt; success(){
+<span class="nc" id="L101">        return new ResultUtil&lt;T&gt;().setSuccessMsg(DEFAULR_SUCCESS_STR);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

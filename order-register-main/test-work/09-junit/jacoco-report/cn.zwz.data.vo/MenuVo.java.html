@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MenuVo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.vo</a> &gt; <span class="el_source">MenuVo.java</span></div><h1>MenuVo.java</h1><pre class="source lang-java linenums">package cn.zwz.data.vo;
+
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+import java.util.List;
+
+/**
+ * @author 郑为中
+ */
+<span class="nc bnc" id="L11" title="All 118 branches missed.">@Data</span>
+public class MenuVo {
+
+    @ApiModelProperty(value = &quot;菜单标题&quot;)
+<span class="nc" id="L15">    private String title;</span>
+
+    @ApiModelProperty(value = &quot;菜单ID&quot;)
+<span class="nc" id="L18">    private String id;</span>
+
+    @ApiModelProperty(value = &quot;菜单名称&quot;)
+<span class="nc" id="L21">    private String name;</span>
+
+    @ApiModelProperty(value = &quot;父菜单ID&quot;)
+<span class="nc" id="L24">    private String parentId;</span>
+
+    @ApiModelProperty(value = &quot;菜单层级&quot;)
+<span class="nc" id="L27">    private Integer level;</span>
+
+    @ApiModelProperty(value = &quot;是否强制显示&quot;)
+<span class="nc" id="L30">    private Boolean showAlways;</span>
+
+    @ApiModelProperty(value = &quot;菜单类型&quot;,notes = &quot;1具体操作 -1顶部菜单 0页面&quot;)
+<span class="nc" id="L33">    private Integer type;</span>
+
+    @ApiModelProperty(value = &quot;组件&quot;)
+<span class="nc" id="L36">    private String component;</span>
+
+    @ApiModelProperty(value = &quot;页面路径&quot;)
+<span class="nc" id="L39">    private String path;</span>
+
+    @ApiModelProperty(value = &quot;PC端图标&quot;)
+<span class="nc" id="L42">    private String icon;</span>
+
+    @ApiModelProperty(value = &quot;按钮类型&quot;)
+<span class="nc" id="L45">    private String buttonType;</span>
+
+    @ApiModelProperty(value = &quot;网页链接&quot;)
+<span class="nc" id="L48">    private String url;</span>
+
+    @ApiModelProperty(value = &quot;子权限列表&quot;)
+<span class="nc" id="L51">    private List&lt;String&gt; permTypes;</span>
+
+    @ApiModelProperty(value = &quot;子菜单列表&quot;)
+<span class="nc" id="L54">    private List&lt;MenuVo&gt; children;</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

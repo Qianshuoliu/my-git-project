@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImageValidateFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.security.validate</a> &gt; <span class="el_source">ImageValidateFilter.java</span></div><h1>ImageValidateFilter.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.security.validate;
+
+import cn.zwz.basics.utils.ResponseUtil;
+import cn.zwz.basics.parameter.CaptchaProperties;
+import cn.zwz.data.utils.ZwzNullUtils;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.util.PathMatcher;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import javax.servlet.FilterChain;
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Objects;
+
+/**
+ * 验证码过滤
+ * @author 郑为中
+ */
+@Configuration
+<span class="nc" id="L25">public class ImageValidateFilter extends OncePerRequestFilter {</span>
+
+    @Autowired
+    private CaptchaProperties captchaProperties;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private PathMatcher pathMatcher;
+
+    private static final boolean RESPONSE_FAIL_FLAG = false;
+
+    private static final int RESPONSE_CODE_FAIL_CODE = 500;
+
+    @Override
+    @ApiOperation(value = &quot;验证码过滤&quot;)
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+<span class="nc" id="L43">        Boolean filterFlag = false;</span>
+<span class="nc bnc" id="L44" title="All 2 branches missed.">        for(String requestURI : captchaProperties.getVerification()){</span>
+<span class="nc bnc" id="L45" title="All 2 branches missed.">            if(pathMatcher.match(requestURI, request.getRequestURI())){</span>
+<span class="nc" id="L46">                filterFlag = true;</span>
+<span class="nc" id="L47">                break;</span>
+            }
+<span class="nc" id="L49">        }</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if(!filterFlag) {</span>
+<span class="nc" id="L51">            filterChain.doFilter(request, response);</span>
+<span class="nc" id="L52">            return;</span>
+        }
+<span class="nc" id="L54">        String verificationCodeId = request.getParameter(&quot;captchaId&quot;);</span>
+<span class="nc" id="L55">        String userInputCode = request.getParameter(&quot;code&quot;);</span>
+<span class="nc bnc" id="L56" title="All 4 branches missed.">        if(ZwzNullUtils.isNull(userInputCode) || ZwzNullUtils.isNull(verificationCodeId)){</span>
+<span class="nc" id="L57">            ResponseUtil.out(response, ResponseUtil.resultMap(RESPONSE_FAIL_FLAG,RESPONSE_CODE_FAIL_CODE,&quot;验证码为空&quot;));</span>
+<span class="nc" id="L58">            return;</span>
+        }
+<span class="nc" id="L60">        String codeAnsInRedis = redisTemplate.opsForValue().get(verificationCodeId);</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(codeAnsInRedis)){</span>
+<span class="nc" id="L62">            ResponseUtil.out(response, ResponseUtil.resultMap(RESPONSE_FAIL_FLAG,RESPONSE_CODE_FAIL_CODE,&quot;已过期的验证码，需要重新填写&quot;));</span>
+<span class="nc" id="L63">            return;</span>
+        }
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if(!Objects.equals(codeAnsInRedis.toLowerCase(),userInputCode.toLowerCase())) {</span>
+<span class="nc" id="L66">            ResponseUtil.out(response, ResponseUtil.resultMap(RESPONSE_FAIL_FLAG,RESPONSE_CODE_FAIL_CODE,&quot;验证码不正确&quot;));</span>
+<span class="nc" id="L67">            return;</span>
+        }
+<span class="nc" id="L69">        redisTemplate.delete(verificationCodeId);</span>
+<span class="nc" id="L70">        filterChain.doFilter(request, response);</span>
+<span class="nc" id="L71">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

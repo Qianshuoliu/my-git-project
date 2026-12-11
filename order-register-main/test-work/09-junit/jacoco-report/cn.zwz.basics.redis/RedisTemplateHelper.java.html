@@ -1,0 +1,649 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RedisTemplateHelper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.redis</a> &gt; <span class="el_source">RedisTemplateHelper.java</span></div><h1>RedisTemplateHelper.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.redis;
+
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.connection.DataType;
+import org.springframework.data.redis.connection.RedisConnection;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+/**
+ * Redis工具类
+ */
+@Component
+<span class="nc" id="L23">public class RedisTemplateHelper {</span>
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @ApiOperation(value = &quot;scan实现&quot;)
+    private void scan(String wayForScan, Consumer&lt;byte[]&gt; consumableList) {
+<span class="nc" id="L30">        redisTemplate.execute((RedisConnection connection) -&gt; {</span>
+<span class="nc" id="L31">            try (Cursor&lt;byte[]&gt; cursor = connection.scan(ScanOptions.scanOptions().count(Long.MAX_VALUE).match(wayForScan).build())) {</span>
+<span class="nc" id="L32">                cursor.forEachRemaining(consumableList);</span>
+<span class="nc" id="L33">                return null;</span>
+<span class="nc" id="L34">            } catch (Exception exception) {</span>
+<span class="nc" id="L35">                throw new RuntimeException(exception);</span>
+            }
+        });
+<span class="nc" id="L38">    }</span>
+
+    @ApiOperation(value = &quot;scan获取符合条件的key&quot;)
+    public Set&lt;String&gt; scan(String pattern) {
+
+<span class="nc" id="L43">        Set&lt;String&gt; keys = new HashSet&lt;&gt;();</span>
+<span class="nc" id="L44">        this.scan(pattern, item -&gt; {</span>
+<span class="nc" id="L45">            String key = new String(item, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L46">            keys.add(key);</span>
+<span class="nc" id="L47">        });</span>
+<span class="nc" id="L48">        return keys;</span>
+    }
+
+    @ApiOperation(value = &quot;通过通配符表达式删除所有&quot;)
+    public void deleteByPattern(String pattern) {
+<span class="nc" id="L53">        Set&lt;String&gt; keys = this.scan(pattern);</span>
+<span class="nc" id="L54">        redisTemplate.delete(keys);</span>
+<span class="nc" id="L55">    }</span>
+
+    @ApiOperation(value = &quot;删除key&quot;)
+    public void delete(String key) {
+<span class="nc" id="L59">        redisTemplate.delete(key);</span>
+<span class="nc" id="L60">    }</span>
+
+    @ApiOperation(value = &quot;批量删除key&quot;)
+    public void delete(Collection&lt;String&gt; keys) {
+<span class="nc" id="L64">        redisTemplate.delete(keys);</span>
+<span class="nc" id="L65">    }</span>
+
+    @ApiOperation(value = &quot;序列化key&quot;)
+    public byte[] dump(String key) {
+<span class="nc" id="L69">        return redisTemplate.dump(key);</span>
+    }
+
+    @ApiOperation(value = &quot;是否存在key&quot;)
+    public Boolean hasKey(String key) {
+<span class="nc" id="L74">        return redisTemplate.hasKey(key);</span>
+    }
+
+    @ApiOperation(value = &quot;设置过期时间&quot;)
+    public Boolean expire(String key, long timeout, TimeUnit unit) {
+<span class="nc" id="L79">        return redisTemplate.expire(key, timeout, unit);</span>
+    }
+
+    @ApiOperation(value = &quot;设置过期时间&quot;)
+    public Boolean expireAt(String key, Date date) {
+<span class="nc" id="L84">        return redisTemplate.expireAt(key, date);</span>
+    }
+
+    @ApiOperation(value = &quot;查找匹配的key&quot;)
+    public Set&lt;String&gt; keys(String pattern) {
+<span class="nc" id="L89">        return redisTemplate.keys(pattern);</span>
+    }
+
+    @ApiOperation(value = &quot;将当前数据库的 key 移动到给定的数据库 db 当中&quot;)
+    public Boolean move(String key, int dbIndex) {
+<span class="nc" id="L94">        return redisTemplate.move(key, dbIndex);</span>
+    }
+
+    @ApiOperation(value = &quot;移除 key 的过期时间，key 将持久保持&quot;)
+    public Boolean persist(String key) {
+<span class="nc" id="L99">        return redisTemplate.persist(key);</span>
+    }
+
+    @ApiOperation(value = &quot;返回 key 的剩余的过期时间&quot;)
+    public Long getExpire(String key, TimeUnit unit) {
+<span class="nc" id="L104">        return redisTemplate.getExpire(key, unit);</span>
+    }
+
+    @ApiOperation(value = &quot;返回 key 的剩余的过期时间&quot;)
+    public Long getExpire(String key) {
+<span class="nc" id="L109">        return redisTemplate.getExpire(key);</span>
+    }
+
+    @ApiOperation(value = &quot;从当前数据库中随机返回一个 key&quot;)
+    public String randomKey() {
+<span class="nc" id="L114">        return redisTemplate.randomKey();</span>
+    }
+
+    @ApiOperation(value = &quot;修改 key 的名称&quot;)
+    public void rename(String oldKey, String newKey) {
+<span class="nc" id="L119">        redisTemplate.rename(oldKey, newKey);</span>
+<span class="nc" id="L120">    }</span>
+
+    @ApiOperation(value = &quot;仅当 newkey 不存在时，将 oldKey 改名为 newkey&quot;)
+    public Boolean renameIfAbsent(String oldKey, String newKey) {
+<span class="nc" id="L124">        return redisTemplate.renameIfAbsent(oldKey, newKey);</span>
+    }
+
+    @ApiOperation(value = &quot;返回 key 所储存的值的类型&quot;)
+    public DataType type(String key) {
+<span class="nc" id="L129">        return redisTemplate.type(key);</span>
+    }
+
+    /** -------------------string相关操作--------------------- */
+
+    @ApiOperation(value = &quot;设置指定 key 的值&quot;)
+    public void set(String key, String value) {
+<span class="nc" id="L136">        redisTemplate.opsForValue().set(key, value);</span>
+<span class="nc" id="L137">    }</span>
+
+    @ApiOperation(value = &quot;将值 value 关联到 key ，并将 key 的过期时间设为 timeout&quot;)
+    public void set(String key, String value, long timeout, TimeUnit unit) {
+<span class="nc" id="L141">        redisTemplate.opsForValue().set(key, value, timeout, unit);</span>
+<span class="nc" id="L142">    }</span>
+
+    @ApiOperation(value = &quot;获取指定 key 的值&quot;)
+    public String get(String key) {
+<span class="nc" id="L146">        return redisTemplate.opsForValue().get(key);</span>
+    }
+
+    @ApiOperation(value = &quot;返回 key 中字符串值的子字符&quot;)
+    public String getRange(String key, long start, long end) {
+<span class="nc" id="L151">        return redisTemplate.opsForValue().get(key, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;将给定 key 的值设为 value ，并返回 key 的旧值(old value)&quot;)
+    public String getAndSet(String key, String value) {
+<span class="nc" id="L156">        return redisTemplate.opsForValue().getAndSet(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;对 key 所储存的字符串值，获取指定偏移量上的位(bit)&quot;)
+    public Boolean getBit(String key, long offset) {
+<span class="nc" id="L161">        return redisTemplate.opsForValue().getBit(key, offset);</span>
+    }
+
+    @ApiOperation(value = &quot;批量获取&quot;)
+    public List&lt;String&gt; multiGet(Collection&lt;String&gt; keys) {
+<span class="nc" id="L166">        return redisTemplate.opsForValue().multiGet(keys);</span>
+    }
+
+    @ApiOperation(value = &quot;设置ASCII码, 字符串'a'的ASCII码是97, 转为二进制是'01100001', 此方法是将二进制第offset位值变为value&quot;,notes = &quot;offset 位置, value: 值,true为1, false为0&quot;)
+    public boolean setBit(String key, long offset, boolean value) {
+<span class="nc" id="L171">        return redisTemplate.opsForValue().setBit(key, offset, value);</span>
+    }
+
+    @ApiOperation(value = &quot;只有在 key 不存在时设置 key 的值&quot;,notes = &quot;之前已经存在返回false, 不存在返回true&quot;)
+    public boolean setIfAbsent(String key, String value) {
+<span class="nc" id="L176">        return redisTemplate.opsForValue().setIfAbsent(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;用 value 参数覆写给定 key 所储存的字符串值，从偏移量 offset 开始&quot;,notes = &quot;offset:从指定位置开始覆写&quot;)
+    public void setRange(String key, String value, long offset) {
+<span class="nc" id="L181">        redisTemplate.opsForValue().set(key, value, offset);</span>
+<span class="nc" id="L182">    }</span>
+
+    @ApiOperation(value = &quot;获取字符串的长度&quot;)
+    public Long size(String key) {
+<span class="nc" id="L186">        return redisTemplate.opsForValue().size(key);</span>
+    }
+
+    @ApiOperation(value = &quot;批量添加&quot;)
+    public void multiSet(Map&lt;String, String&gt; maps) {
+<span class="nc" id="L191">        redisTemplate.opsForValue().multiSet(maps);</span>
+<span class="nc" id="L192">    }</span>
+
+    @ApiOperation(value = &quot;同时设置一个或多个 key-value 对，当且仅当所有给定 key 都不存在&quot;)
+    public boolean multiSetIfAbsent(Map&lt;String, String&gt; maps) {
+<span class="nc" id="L196">        return redisTemplate.opsForValue().multiSetIfAbsent(maps);</span>
+    }
+
+    @ApiOperation(value = &quot;增加(自增长), 负数则为自减&quot;)
+    public Long incrBy(String key, long increment) {
+<span class="nc" id="L201">        return redisTemplate.opsForValue().increment(key, increment);</span>
+    }
+
+    @ApiOperation(value = &quot;增加(自增长)&quot;)
+    public Double incrByFloat(String key, double increment) {
+<span class="nc" id="L206">        return redisTemplate.opsForValue().increment(key, increment);</span>
+    }
+
+    @ApiOperation(value = &quot;追加到末尾&quot;)
+    public Integer append(String key, String value) {
+<span class="nc" id="L211">        return redisTemplate.opsForValue().append(key, value);</span>
+    }
+
+    // hash表
+    @ApiOperation(value = &quot;获取存储在哈希表中指定字段的值&quot;)
+    public Object hGet(String key, String field) {
+<span class="nc" id="L217">        return redisTemplate.opsForHash().get(key, field);</span>
+    }
+
+    @ApiOperation(value = &quot;获取所有给定字段的值&quot;)
+    public Map&lt;Object, Object&gt; hGetAll(String key) {
+<span class="nc" id="L222">        return redisTemplate.opsForHash().entries(key);</span>
+    }
+
+    @ApiOperation(value = &quot;获取所有给定字段的值&quot;)
+    public List&lt;Object&gt; hMultiGet(String key, Collection&lt;Object&gt; fields) {
+<span class="nc" id="L227">        return redisTemplate.opsForHash().multiGet(key, fields);</span>
+    }
+
+    @ApiOperation(value = &quot;添加单个&quot;)
+    public void hPut(String key, String hashKey, String value) {
+<span class="nc" id="L232">        redisTemplate.opsForHash().put(key, hashKey, value);</span>
+<span class="nc" id="L233">    }</span>
+
+    @ApiOperation(value = &quot;添加集合&quot;)
+    public void hPutAll(String key, Map&lt;String, String&gt; maps) {
+<span class="nc" id="L237">        redisTemplate.opsForHash().putAll(key, maps);</span>
+<span class="nc" id="L238">    }</span>
+
+    @ApiOperation(value = &quot;仅当hashKey不存在时才设置&quot;)
+    public Boolean hPutIfAbsent(String key, String hashKey, String value) {
+<span class="nc" id="L242">        return redisTemplate.opsForHash().putIfAbsent(key, hashKey, value);</span>
+    }
+
+    @ApiOperation(value = &quot;删除一个或多个哈希表字段&quot;)
+    public Long hDelete(String key, Object... fields) {
+<span class="nc" id="L247">        return redisTemplate.opsForHash().delete(key, fields);</span>
+    }
+
+    @ApiOperation(value = &quot;查看哈希表 key 中，指定的字段是否存在&quot;)
+    public boolean hExists(String key, String field) {
+<span class="nc" id="L252">        return redisTemplate.opsForHash().hasKey(key, field);</span>
+    }
+
+    @ApiOperation(value = &quot;为哈希表 key 中的指定字段的整数值加上增量 increment&quot;)
+    public Long hIncrBy(String key, Object field, long increment) {
+<span class="nc" id="L257">        return redisTemplate.opsForHash().increment(key, field, increment);</span>
+    }
+
+    @ApiOperation(value = &quot;为哈希表 key 中的指定字段的整数值加上增量 increment&quot;)
+    public Double hIncrByFloat(String key, Object field, double delta) {
+<span class="nc" id="L262">        return redisTemplate.opsForHash().increment(key, field, delta);</span>
+    }
+
+    @ApiOperation(value = &quot;获取所有哈希表中的字段&quot;)
+    public Set&lt;Object&gt; hKeys(String key) {
+<span class="nc" id="L267">        return redisTemplate.opsForHash().keys(key);</span>
+    }
+
+    @ApiOperation(value = &quot;获取哈希表中字段的数量&quot;)
+    public Long hSize(String key) {
+<span class="nc" id="L272">        return redisTemplate.opsForHash().size(key);</span>
+    }
+
+    @ApiOperation(value = &quot;获取哈希表中所有值&quot;)
+    public List&lt;Object&gt; hValues(String key) {
+<span class="nc" id="L277">        return redisTemplate.opsForHash().values(key);</span>
+    }
+
+    @ApiOperation(value = &quot;迭代哈希表中的键值对&quot;)
+    public Cursor&lt;Map.Entry&lt;Object, Object&gt;&gt; hScan(String key, ScanOptions options) {
+<span class="nc" id="L282">        return redisTemplate.opsForHash().scan(key, options);</span>
+    }
+
+    // list
+    @ApiOperation(value = &quot;通过索引获取列表中的元素&quot;)
+    public String lIndex(String key, long index) {
+<span class="nc" id="L288">        return redisTemplate.opsForList().index(key, index);</span>
+    }
+
+    @ApiOperation(value = &quot;获取列表指定范围内的元素&quot;)
+    public List&lt;String&gt; lRange(String key, long start, long end) {
+<span class="nc" id="L293">        return redisTemplate.opsForList().range(key, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;存储在list头部&quot;)
+    public Long lLeftPush(String key, String value) {
+<span class="nc" id="L298">        return redisTemplate.opsForList().leftPush(key, value);</span>
+    }
+
+    public Long lLeftPushAll(String key, String... value) {
+<span class="nc" id="L302">        return redisTemplate.opsForList().leftPushAll(key, value);</span>
+    }
+
+    public Long lLeftPushAll(String key, Collection&lt;String&gt; value) {
+<span class="nc" id="L306">        return redisTemplate.opsForList().leftPushAll(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;当list存在的时候才加入&quot;)
+    public Long lLeftPushIfPresent(String key, String value) {
+<span class="nc" id="L311">        return redisTemplate.opsForList().leftPushIfPresent(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;如果pivot存在,再pivot前面添加&quot;)
+    public Long lLeftPush(String key, String pivot, String value) {
+<span class="nc" id="L316">        return redisTemplate.opsForList().leftPush(key, pivot, value);</span>
+    }
+
+    public Long lRightPush(String key, String value) {
+<span class="nc" id="L320">        return redisTemplate.opsForList().rightPush(key, value);</span>
+    }
+
+    public Long lRightPushAll(String key, String... value) {
+<span class="nc" id="L324">        return redisTemplate.opsForList().rightPushAll(key, value);</span>
+    }
+
+    public Long lRightPushAll(String key, Collection&lt;String&gt; value) {
+<span class="nc" id="L328">        return redisTemplate.opsForList().rightPushAll(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;为已存在的列表添加值&quot;)
+    public Long lRightPushIfPresent(String key, String value) {
+<span class="nc" id="L333">        return redisTemplate.opsForList().rightPushIfPresent(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;在pivot元素的右边添加值&quot;)
+    public Long lRightPush(String key, String pivot, String value) {
+<span class="nc" id="L338">        return redisTemplate.opsForList().rightPush(key, pivot, value);</span>
+    }
+
+    @ApiOperation(value = &quot;通过索引设置列表元素的值&quot;)
+    public void lSet(String key, long index, String value) {
+<span class="nc" id="L343">        redisTemplate.opsForList().set(key, index, value);</span>
+<span class="nc" id="L344">    }</span>
+
+    @ApiOperation(value = &quot;移出并获取列表的第一个元素&quot;)
+    public String lLeftPop(String key) {
+<span class="nc" id="L348">        return redisTemplate.opsForList().leftPop(key);</span>
+    }
+
+    @ApiOperation(value = &quot;移出并获取列表的第一个元素， 如果列表没有元素会阻塞列表直到等待超时或发现可弹出元素为止&quot;)
+    public String lBLeftPop(String key, long timeout, TimeUnit unit) {
+<span class="nc" id="L353">        return redisTemplate.opsForList().leftPop(key, timeout, unit);</span>
+    }
+
+    @ApiOperation(value = &quot;移除并获取列表最后一个元素&quot;)
+    public String lRightPop(String key) {
+<span class="nc" id="L358">        return redisTemplate.opsForList().rightPop(key);</span>
+    }
+
+    @ApiOperation(value = &quot;移出并获取列表的最后一个元素， 如果列表没有元素会阻塞列表直到等待超时或发现可弹出元素为止&quot;)
+    public String lBRightPop(String key, long timeout, TimeUnit unit) {
+<span class="nc" id="L363">        return redisTemplate.opsForList().rightPop(key, timeout, unit);</span>
+    }
+
+    @ApiOperation(value = &quot;移除列表的最后一个元素，并将该元素添加到另一个列表并返回&quot;)
+    public String lRightPopAndLeftPush(String sourceKey, String destinationKey) {
+<span class="nc" id="L368">        return redisTemplate.opsForList().rightPopAndLeftPush(sourceKey,</span>
+                destinationKey);
+    }
+
+    @ApiOperation(value = &quot;从列表中弹出一个值，将弹出的元素插入到另外一个列表中并返回它； 如果列表没有元素会阻塞列表直到等待超时或发现可弹出元素为止&quot;)
+    public String lBRightPopAndLeftPush(String sourceKey, String destinationKey,long timeout, TimeUnit unit) {
+<span class="nc" id="L374">        return redisTemplate.opsForList().rightPopAndLeftPush(sourceKey,destinationKey, timeout, unit);</span>
+    }
+
+    @ApiOperation(value = &quot;删除集合中值等于value的元素&quot;,notes = &quot;index=0, 删除所有值等于value的元素; index&gt;0, 从头部开始删除第一个值等于value的元素;index&lt;0, 从尾部开始删除第一个值等于value的元素&quot;)
+    public Long lRemove(String key, long index, String value) {
+<span class="nc" id="L379">        return redisTemplate.opsForList().remove(key, index, value);</span>
+    }
+
+    @ApiOperation(value = &quot;裁剪list&quot;)
+    public void lTrim(String key, long start, long end) {
+<span class="nc" id="L384">        redisTemplate.opsForList().trim(key, start, end);</span>
+<span class="nc" id="L385">    }</span>
+
+    @ApiOperation(value = &quot;获取列表长度&quot;)
+    public Long lLen(String key) {
+<span class="nc" id="L389">        return redisTemplate.opsForList().size(key);</span>
+    }
+
+    // set
+    @ApiOperation(value = &quot;set添加元素&quot;)
+    public Long sAdd(String key, String... values) {
+<span class="nc" id="L395">        return redisTemplate.opsForSet().add(key, values);</span>
+    }
+
+    @ApiOperation(value = &quot;set移除元素&quot;)
+    public Long sRemove(String key, Object... values) {
+<span class="nc" id="L400">        return redisTemplate.opsForSet().remove(key, values);</span>
+    }
+
+    @ApiOperation(value = &quot;移除并返回集合的一个随机元素&quot;)
+    public String sPop(String key) {
+<span class="nc" id="L405">        return redisTemplate.opsForSet().pop(key);</span>
+    }
+
+    @ApiOperation(value = &quot;将元素value从一个集合移到另一个集合&quot;)
+    public Boolean sMove(String key, String value, String destKey) {
+<span class="nc" id="L410">        return redisTemplate.opsForSet().move(key, value, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;获取集合的大小&quot;)
+    public Long sSize(String key) {
+<span class="nc" id="L415">        return redisTemplate.opsForSet().size(key);</span>
+    }
+
+    @ApiOperation(value = &quot;判断集合是否包含value&quot;)
+    public Boolean sIsMember(String key, Object value) {
+<span class="nc" id="L420">        return redisTemplate.opsForSet().isMember(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;获取两个集合的交集&quot;)
+    public Set&lt;String&gt; sIntersect(String key, String otherKey) {
+<span class="nc" id="L425">        return redisTemplate.opsForSet().intersect(key, otherKey);</span>
+    }
+
+    @ApiOperation(value = &quot;获取key集合与多个集合的交集&quot;)
+    public Set&lt;String&gt; sIntersect(String key, Collection&lt;String&gt; otherKeys) {
+<span class="nc" id="L430">        return redisTemplate.opsForSet().intersect(key, otherKeys);</span>
+    }
+
+    @ApiOperation(value = &quot;key集合与otherKey集合的交集存储到destKey集合中&quot;)
+    public Long sIntersectAndStore(String key, String otherKey, String destKey) {
+<span class="nc" id="L435">        return redisTemplate.opsForSet().intersectAndStore(key, otherKey, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;key集合与多个集合的交集存储到destKey集合中&quot;)
+    public Long sIntersectAndStore(String key, Collection&lt;String&gt; otherKeys,String destKey) {
+<span class="nc" id="L440">        return redisTemplate.opsForSet().intersectAndStore(key, otherKeys, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;获取两个集合的并集&quot;)
+    public Set&lt;String&gt; sUnion(String key, String otherKeys) {
+<span class="nc" id="L445">        return redisTemplate.opsForSet().union(key, otherKeys);</span>
+    }
+
+    @ApiOperation(value = &quot;获取key集合与多个集合的并集&quot;)
+    public Set&lt;String&gt; sUnion(String key, Collection&lt;String&gt; otherKeys) {
+<span class="nc" id="L450">        return redisTemplate.opsForSet().union(key, otherKeys);</span>
+    }
+
+    @ApiOperation(value = &quot;key集合与otherKey集合的并集存储到destKey中&quot;)
+    public Long sUnionAndStore(String key, String otherKey, String destKey) {
+<span class="nc" id="L455">        return redisTemplate.opsForSet().unionAndStore(key, otherKey, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;key集合与多个集合的并集存储到destKey中&quot;)
+    public Long sUnionAndStore(String key, Collection&lt;String&gt; otherKeys,String destKey) {
+<span class="nc" id="L460">        return redisTemplate.opsForSet().unionAndStore(key, otherKeys, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;获取两个集合的差集&quot;)
+    public Set&lt;String&gt; sDifference(String key, String otherKey) {
+<span class="nc" id="L465">        return redisTemplate.opsForSet().difference(key, otherKey);</span>
+    }
+
+    @ApiOperation(value = &quot;获取key集合与多个集合的差集&quot;)
+    public Set&lt;String&gt; sDifference(String key, Collection&lt;String&gt; otherKeys) {
+<span class="nc" id="L470">        return redisTemplate.opsForSet().difference(key, otherKeys);</span>
+    }
+
+    @ApiOperation(value = &quot;key集合与otherKey集合的差集存储到destKey中&quot;)
+    public Long sDifference(String key, String otherKey, String destKey) {
+<span class="nc" id="L475">        return redisTemplate.opsForSet().differenceAndStore(key, otherKey, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;key集合与多个集合的差集存储到destKey中&quot;)
+    public Long sDifference(String key, Collection&lt;String&gt; otherKeys,String destKey) {
+<span class="nc" id="L480">        return redisTemplate.opsForSet().differenceAndStore(key, otherKeys,destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;返回集合指定元素&quot;)
+    public Set&lt;String&gt; setMembers(String key) {
+<span class="nc" id="L485">        return redisTemplate.opsForSet().members(key);</span>
+    }
+
+    @ApiOperation(value = &quot;随机获取集合中的一个元素&quot;)
+    public String sRandomMember(String key) {
+<span class="nc" id="L490">        return redisTemplate.opsForSet().randomMember(key);</span>
+    }
+
+    @ApiOperation(value = &quot;随机获取集合中count个元素&quot;)
+    public List&lt;String&gt; sRandomMembers(String key, long count) {
+<span class="nc" id="L495">        return redisTemplate.opsForSet().randomMembers(key, count);</span>
+    }
+
+    @ApiOperation(value = &quot;随机获取集合中count个元素并且去除重复的&quot;)
+    public Set&lt;String&gt; sDistinctRandomMembers(String key, long count) {
+<span class="nc" id="L500">        return redisTemplate.opsForSet().distinctRandomMembers(key, count);</span>
+    }
+
+    @ApiOperation(value = &quot;scan扫描返回指定key&quot;)
+    public Cursor&lt;String&gt; sScan(String key, ScanOptions options) {
+<span class="nc" id="L505">        return redisTemplate.opsForSet().scan(key, options);</span>
+    }
+
+    // zSet
+    @ApiOperation(value = &quot;添加元素,有序集合是按照元素的score值由小到大排列&quot;)
+    public Boolean zAdd(String key, String value, double score) {
+<span class="nc" id="L511">        return redisTemplate.opsForZSet().add(key, value, score);</span>
+    }
+
+    @ApiOperation(value = &quot;添加集合&quot;)
+    public Long zAdd(String key, Set&lt;ZSetOperations.TypedTuple&lt;String&gt;&gt; values) {
+<span class="nc" id="L516">        return redisTemplate.opsForZSet().add(key, values);</span>
+    }
+
+    @ApiOperation(value = &quot;移除&quot;)
+    public Long zRemove(String key, Object... values) {
+<span class="nc" id="L521">        return redisTemplate.opsForZSet().remove(key, values);</span>
+    }
+
+    @ApiOperation(value = &quot;增加元素的score值，并返回增加后的值&quot;)
+    public Double zIncrementScore(String key, String value, double delta) {
+<span class="nc" id="L526">        return redisTemplate.opsForZSet().incrementScore(key, value, delta);</span>
+    }
+
+    @ApiOperation(value = &quot;返回元素在集合的排名,有序集合是按照元素的score值由小到大排列&quot;)
+    public Long zRank(String key, Object value) {
+<span class="nc" id="L531">        return redisTemplate.opsForZSet().rank(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;返回元素在集合的排名,按元素的score值由大到小排列&quot;)
+    public Long zReverseRank(String key, Object value) {
+<span class="nc" id="L536">        return redisTemplate.opsForZSet().reverseRank(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;获取集合的元素, 从小到大排序&quot;)
+    public Set&lt;String&gt; zRange(String key, long start, long end) {
+<span class="nc" id="L541">        return redisTemplate.opsForZSet().range(key, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;获取集合元素, 并且把score值也获取&quot;)
+    public Set&lt;ZSetOperations.TypedTuple&lt;String&gt;&gt; zRangeWithScores(String key, long start,long end) {
+<span class="nc" id="L546">        return redisTemplate.opsForZSet().rangeWithScores(key, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;根据Score值查询集合元素&quot;)
+    public Set&lt;String&gt; zRangeByScore(String key, double min, double max) {
+<span class="nc" id="L551">        return redisTemplate.opsForZSet().rangeByScore(key, min, max);</span>
+    }
+
+    @ApiOperation(value = &quot;根据Score值查询集合元素, 从小到大排序&quot;)
+    public Set&lt;ZSetOperations.TypedTuple&lt;String&gt;&gt; zRangeByScoreWithScores(String key,double min, double max) {
+<span class="nc" id="L556">        return redisTemplate.opsForZSet().rangeByScoreWithScores(key, min, max);</span>
+    }
+
+    @ApiOperation(value = &quot;根据Score值和指定位置查询集合元素, 从小到大排序&quot;)
+    public Set&lt;ZSetOperations.TypedTuple&lt;String&gt;&gt; zRangeByScoreWithScores(String key,double min, double max, long start, long end) {
+<span class="nc" id="L561">        return redisTemplate.opsForZSet().rangeByScoreWithScores(key, min, max, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;获取集合的元素, 从大到小排序&quot;)
+    public Set&lt;String&gt; zReverseRange(String key, long start, long end) {
+<span class="nc" id="L566">        return redisTemplate.opsForZSet().reverseRange(key, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;获取集合的元素, 从大到小排序, 并返回score值&quot;)
+    public Set&lt;ZSetOperations.TypedTuple&lt;String&gt;&gt; zReverseRangeWithScores(String key,long start, long end) {
+<span class="nc" id="L571">        return redisTemplate.opsForZSet().reverseRangeWithScores(key, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;根据Score值查询集合元素, 从大到小排序&quot;)
+    public Set&lt;String&gt; zReverseRangeByScore(String key, double min, double max) {
+<span class="nc" id="L576">        return redisTemplate.opsForZSet().reverseRangeByScore(key, min, max);</span>
+    }
+
+    @ApiOperation(value = &quot;根据Score值查询集合元素, 从大到小排序&quot;)
+    public Set&lt;ZSetOperations.TypedTuple&lt;String&gt;&gt; zReverseRangeByScoreWithScores(String key, double min, double max) {
+<span class="nc" id="L581">        return redisTemplate.opsForZSet().reverseRangeByScoreWithScores(key, min, max);</span>
+    }
+
+    @ApiOperation(value = &quot;根据Score值和指定位置查询集合元素, 从大到小排序&quot;)
+    public Set&lt;String&gt; zReverseRangeByScore(String key, double min, double max, long start, long end) {
+<span class="nc" id="L586">        return redisTemplate.opsForZSet().reverseRangeByScore(key, min, max, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;根据score值获取集合元素数量&quot;)
+    public Long zCount(String key, double min, double max) {
+<span class="nc" id="L591">        return redisTemplate.opsForZSet().count(key, min, max);</span>
+    }
+
+    @ApiOperation(value = &quot;获取集合大小&quot;)
+    public Long zSize(String key) {
+<span class="nc" id="L596">        return redisTemplate.opsForZSet().size(key);</span>
+    }
+
+    @ApiOperation(value = &quot;获取集合大小&quot;)
+    public Long zZCard(String key) {
+<span class="nc" id="L601">        return redisTemplate.opsForZSet().zCard(key);</span>
+    }
+
+    @ApiOperation(value = &quot;获取集合中value元素的score值&quot;)
+    public Double zScore(String key, Object value) {
+<span class="nc" id="L606">        return redisTemplate.opsForZSet().score(key, value);</span>
+    }
+
+    @ApiOperation(value = &quot;移除指定索引位置的成员&quot;)
+    public Long zRemoveRange(String key, long start, long end) {
+<span class="nc" id="L611">        return redisTemplate.opsForZSet().removeRange(key, start, end);</span>
+    }
+
+    @ApiOperation(value = &quot;根据指定的score值的范围来移除成员&quot;)
+    public Long zRemoveRangeByScore(String key, double min, double max) {
+<span class="nc" id="L616">        return redisTemplate.opsForZSet().removeRangeByScore(key, min, max);</span>
+    }
+
+    @ApiOperation(value = &quot;获取key和otherKey的并集并存储在destKey中&quot;)
+    public Long zUnionAndStore(String key, String otherKey, String destKey) {
+<span class="nc" id="L621">        return redisTemplate.opsForZSet().unionAndStore(key, otherKey, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;获取key和otherKey的并集并存储在destKey中&quot;)
+    public Long zUnionAndStore(String key, Collection&lt;String&gt; otherKeys, String destKey) {
+<span class="nc" id="L626">        return redisTemplate.opsForZSet().unionAndStore(key, otherKeys, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;交集&quot;)
+    public Long zIntersectAndStore(String key, String otherKey, String destKey) {
+<span class="nc" id="L631">        return redisTemplate.opsForZSet().intersectAndStore(key, otherKey, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;交集&quot;)
+    public Long zIntersectAndStore(String key, Collection&lt;String&gt; otherKeys, String destKey) {
+<span class="nc" id="L636">        return redisTemplate.opsForZSet().intersectAndStore(key, otherKeys, destKey);</span>
+    }
+
+    @ApiOperation(value = &quot;scan扫描指定key&quot;)
+    public Cursor&lt;ZSetOperations.TypedTuple&lt;String&gt;&gt; zScan(String key, ScanOptions options) {
+<span class="nc" id="L641">        return redisTemplate.opsForZSet().scan(key, options);</span>
+    }
+
+    @ApiOperation(value = &quot;获得连接工厂&quot;)
+    public RedisConnectionFactory getConnectionFactory() {
+<span class="nc" id="L646">        return redisTemplate.getConnectionFactory();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

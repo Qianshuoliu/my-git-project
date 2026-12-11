@@ -1,0 +1,11 @@
+{
+  "exit": 0,
+  "cost": 4.64,
+  "doctor": "阮土耿",
+  "doctorId": "1474209128925761537",
+  "date": "2027-05-08",
+  "requests": 18,
+  "assertions": 44,
+  "assertionsFailed": 0,
+  "failures": []
+}

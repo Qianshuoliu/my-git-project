@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MessageBoard.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.doctor.entity</a> &gt; <span class="el_source">MessageBoard.java</span></div><h1>MessageBoard.java</h1><pre class="source lang-java linenums">package cn.zwz.doctor.entity;
+
+import cn.zwz.basics.baseClass.ZwzBaseEntity;
+import com.baomidou.mybatisplus.annotation.TableName;
+import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiModel;
+import lombok.Data;
+import org.hibernate.annotations.DynamicInsert;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.validator.constraints.Length;
+
+import javax.persistence.Entity;
+import javax.persistence.Table;
+
+/**
+ * @author 郑为中
+ */
+<span class="nc bnc" id="L18" title="All 46 branches missed.">@Data</span>
+@Entity
+@DynamicInsert
+@DynamicUpdate
+@Table(name = &quot;a_message_board&quot;)
+@TableName(&quot;a_message_board&quot;)
+@ApiModel(value = &quot;留言板&quot;)
+public class MessageBoard extends ZwzBaseEntity {
+
+    private static final long serialVersionUID = 1L;
+
+    @ApiModelProperty(value = &quot;留言人ID&quot;)
+<span class="nc" id="L30">    private String userId;</span>
+
+    @ApiModelProperty(value = &quot;留言人&quot;)
+<span class="nc" id="L33">    private String userName;</span>
+
+    @ApiModelProperty(value = &quot;留言时间&quot;)
+<span class="nc" id="L36">    private String date;</span>
+
+    @Length(max = 1024)
+    @ApiModelProperty(value = &quot;留言内容&quot;)
+<span class="nc" id="L40">    private String content;</span>
+
+    @ApiModelProperty(value = &quot;答复ID&quot;)
+<span class="nc" id="L43">    private String replyId;</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QwVerificationCodeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.security.controller</a> &gt; <span class="el_source">QwVerificationCodeController.java</span></div><h1>QwVerificationCodeController.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.security.controller;
+
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.log.LogType;
+import cn.zwz.basics.log.SystemLog;
+import cn.zwz.basics.redis.RedisTemplateHelper;
+import cn.zwz.basics.security.SecurityUserDetails;
+import cn.zwz.basics.security.utils.WeiChatUtils;
+import cn.zwz.basics.security.utils.ZwzWxNoticeUtils;
+import cn.zwz.basics.utils.CommonUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.utils.SecurityUtil;
+import cn.zwz.data.entity.User;
+import cn.zwz.data.service.IUserService;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 企业微信验证码
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;企微验证码&quot;)
+@RequestMapping(&quot;/zwz/qwVerificationCode&quot;)
+@Transactional
+<span class="nc" id="L36">public class QwVerificationCodeController {</span>
+
+    @Autowired
+    private IUserService iUserService;
+
+    @Autowired
+    private RedisTemplateHelper redisTemplate;
+
+    @Autowired
+    private SecurityUtil securityUtil;
+
+    @ApiOperation(value = &quot;发送企微验证码&quot;)
+    @RequestMapping(value = &quot;/sendVerificationCode&quot;, method = RequestMethod.GET)
+    public Result&lt;Object&gt; sendVerificationCode(@RequestParam String jobNumber) {
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if(!Objects.equals(&quot;zwz&quot;,jobNumber)) {</span>
+<span class="nc" id="L51">            return ResultUtil.error(&quot;请联系管理员配置您的工号&quot;);</span>
+        }
+<span class="nc" id="L53">        QueryWrapper&lt;User&gt; userQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L54">        userQw.eq(&quot;status&quot;, 0);</span>
+<span class="nc" id="L55">        userQw.eq(&quot;username&quot;,jobNumber);</span>
+<span class="nc" id="L56">        Long userCount = iUserService.count(userQw);</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        if(userCount &lt; 1L) {</span>
+<span class="nc" id="L58">            return new ResultUtil&lt;Object&gt;().setErrorMsg(&quot;无权限登入&quot;);</span>
+        }
+<span class="nc" id="L60">        String verificationCode = CommonUtil.getRandomTwoNum();</span>
+        /**
+         * 这里需要实现判断发给谁的业务逻辑
+         */
+<span class="nc" id="L64">        ZwzWxNoticeUtils.sendTuWenMessage(&quot;zwz&quot;, &quot;OA登陆验证&quot;,&quot;验证码 &quot; + verificationCode + &quot;，1分钟后失效&quot;,&quot;https://gitee.com/yyzwz&quot;,&quot;https://bkimg.cdn.bcebos.com/pic/37d12f2eb9389b503a80d4b38b35e5dde6116ed7&quot;, WeiChatUtils.getToken());</span>
+<span class="nc" id="L65">        redisTemplate.set(&quot;qwsms:&quot; + jobNumber,verificationCode,60, TimeUnit.SECONDS);</span>
+<span class="nc" id="L66">        return ResultUtil.success();</span>
+    }
+
+    @SystemLog(about = &quot;企微验证码登入&quot;, type = LogType.LOGIN)
+    @ApiOperation(value = &quot;企微验证码登入&quot;)
+    @RequestMapping(value = &quot;/verificationCodeLogin&quot;, method = RequestMethod.GET)
+    public Result&lt;Object&gt; verificationCodeLogin(@RequestParam String jobNumber,@RequestParam String code){
+<span class="nc" id="L73">        String codeAns = redisTemplate.get(&quot;qwsms:&quot; + jobNumber);</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if(codeAns == null) {</span>
+<span class="nc" id="L75">            return ResultUtil.error(&quot;验证码已过期&quot;);</span>
+        }
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if(codeAns.equals(code)) {</span>
+<span class="nc" id="L78">            QueryWrapper&lt;User&gt; userQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L79">            userQw.eq(&quot;username&quot;,jobNumber);</span>
+<span class="nc" id="L80">            List&lt;User&gt; users = iUserService.list(userQw);</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">            if(users.size() == 0) {</span>
+<span class="nc" id="L82">                return ResultUtil.error(jobNumber + &quot;账户不存在&quot;);</span>
+            }
+<span class="nc" id="L84">            String accessToken = securityUtil.getToken(jobNumber, false);</span>
+<span class="nc" id="L85">            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(new SecurityUserDetails(users.get(0)), null, null);</span>
+<span class="nc" id="L86">            SecurityContextHolder.getContext().setAuthentication(authentication);</span>
+<span class="nc" id="L87">            return ResultUtil.data(accessToken);</span>
+        }
+<span class="nc" id="L89">        return ResultUtil.error(&quot;验证码错误&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

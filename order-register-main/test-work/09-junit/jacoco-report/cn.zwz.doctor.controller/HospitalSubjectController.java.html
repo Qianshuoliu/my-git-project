@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HospitalSubjectController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.doctor.controller</a> &gt; <span class="el_source">HospitalSubjectController.java</span></div><h1>HospitalSubjectController.java</h1><pre class="source lang-java linenums">package cn.zwz.doctor.controller;
+
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.basics.utils.PageUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.doctor.entity.HospitalSubject;
+import cn.zwz.doctor.service.IHospitalSubjectService;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;科室管理&quot;)
+@RequestMapping(&quot;/zwz/hospitalSubject&quot;)
+@Transactional
+<span class="nc" id="L27">public class HospitalSubjectController {</span>
+
+    @Autowired
+    private IHospitalSubjectService iHospitalSubjectService;
+
+    @RequestMapping(value = &quot;/getAll&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询所有科室&quot;)
+    public Result&lt;List&lt;HospitalSubject&gt;&gt; getAll(){
+<span class="nc" id="L35">        return new ResultUtil&lt;List&lt;HospitalSubject&gt;&gt;().setData(iHospitalSubjectService.list());</span>
+    }
+
+    @RequestMapping(value = &quot;/getByPage&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询科室&quot;)
+    public Result&lt;IPage&lt;HospitalSubject&gt;&gt; getByPage(@ModelAttribute HospitalSubject subject,@ModelAttribute PageVo page){
+<span class="nc" id="L41">        QueryWrapper&lt;HospitalSubject&gt; qw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(subject.getSubName())) {</span>
+<span class="nc" id="L43">            qw.like(&quot;sub_name&quot;,subject.getSubName());</span>
+        }
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(subject.getSubCode())) {</span>
+<span class="nc" id="L46">            qw.like(&quot;sub_code&quot;,subject.getSubCode());</span>
+        }
+<span class="nc" id="L48">        return new ResultUtil&lt;IPage&lt;HospitalSubject&gt;&gt;().setData(iHospitalSubjectService.page(PageUtil.initMpPage(page),qw));</span>
+    }
+
+    @RequestMapping(value = &quot;/insertOrUpdate&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;新增修改科室&quot;)
+    public Result&lt;HospitalSubject&gt; saveOrUpdate(HospitalSubject hospitalSubject){
+        // BUG-011 修复：科室名称、科室代码必填校验
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(hospitalSubject.getSubName())) {</span>
+<span class="nc" id="L56">            return ResultUtil.error(&quot;科室名称不能为空&quot;);</span>
+        }
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if(ZwzNullUtils.isNull(hospitalSubject.getSubCode())) {</span>
+<span class="nc" id="L59">            return ResultUtil.error(&quot;科室代码不能为空&quot;);</span>
+        }
+        // BUG-012 修复：科室名称/代码查重（编辑时排除自身）
+<span class="nc" id="L62">        QueryWrapper&lt;HospitalSubject&gt; nameQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L63">        nameQw.eq(&quot;sub_name&quot;,hospitalSubject.getSubName());</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(hospitalSubject.getId())) {</span>
+<span class="nc" id="L65">            nameQw.ne(&quot;id&quot;,hospitalSubject.getId());</span>
+        }
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if(iHospitalSubjectService.count(nameQw) &gt; 0) {</span>
+<span class="nc" id="L68">            return ResultUtil.error(&quot;科室名称已存在&quot;);</span>
+        }
+<span class="nc" id="L70">        QueryWrapper&lt;HospitalSubject&gt; codeQw = new QueryWrapper&lt;&gt;();</span>
+<span class="nc" id="L71">        codeQw.eq(&quot;sub_code&quot;,hospitalSubject.getSubCode());</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(hospitalSubject.getId())) {</span>
+<span class="nc" id="L73">            codeQw.ne(&quot;id&quot;,hospitalSubject.getId());</span>
+        }
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if(iHospitalSubjectService.count(codeQw) &gt; 0) {</span>
+<span class="nc" id="L76">            return ResultUtil.error(&quot;科室代码已存在&quot;);</span>
+        }
+        // BUG-013 修复：科室介绍超长校验（实体 @Length(max=1024) 原本因缺少 @Valid 未生效）
+<span class="nc bnc" id="L79" title="All 4 branches missed.">        if(hospitalSubject.getAbout() != null &amp;&amp; hospitalSubject.getAbout().length() &gt; 1024) {</span>
+<span class="nc" id="L80">            return ResultUtil.error(&quot;科室介绍不能超过1024个字符&quot;);</span>
+        }
+<span class="nc bnc" id="L82" title="All 2 branches missed.">        if(iHospitalSubjectService.saveOrUpdate(hospitalSubject)){</span>
+<span class="nc" id="L83">            return new ResultUtil&lt;HospitalSubject&gt;().setData(hospitalSubject);</span>
+        }
+<span class="nc" id="L85">        return ResultUtil.error();</span>
+    }
+
+    @RequestMapping(value = &quot;/delByIds&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除科室&quot;)
+    public Result&lt;Object&gt; delAllByIds(@RequestParam String[] ids){
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        for(String id : ids){</span>
+<span class="nc" id="L92">            iHospitalSubjectService.removeById(id);</span>
+        }
+<span class="nc" id="L94">        return ResultUtil.success();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

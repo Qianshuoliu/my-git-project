@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MyMetaObjectHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.mybatisplus</a> &gt; <span class="el_source">MyMetaObjectHandler.java</span></div><h1>MyMetaObjectHandler.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.mybatisplus;
+
+import cn.zwz.basics.redis.RedisTemplateHelper;
+import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.ibatis.reflection.MetaObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
+
+import java.util.Date;
+import java.util.Objects;
+
+/**
+ * MybatisPlus字段填充
+ * @author 郑为中
+ */
+<span class="nc" id="L20">@Slf4j</span>
+@Component
+<span class="nc" id="L22">public class MyMetaObjectHandler implements MetaObjectHandler {</span>
+
+    @Autowired
+    private RedisTemplateHelper redisTemplate;
+
+    private static final String ANONYMOUS_USER = &quot;anonymousUser&quot;;
+
+    private static final String REDIS_PRE = &quot;OAUSER:&quot;;
+
+    private static final String CREATE_BY = &quot;createBy&quot;;
+
+    private static final String CREATE_TIME = &quot;createTime&quot;;
+
+    private static final String UPDATE_BY = &quot;updateBy&quot;;
+
+    private static final String UPDATE_TIME = &quot;updateTime&quot;;
+
+    private static final String DEFALUT_STR = &quot;API接口&quot;;
+
+    @Override
+    @ApiOperation(value = &quot;新增填充&quot;)
+    public void insertFill(MetaObject metaObject) {
+        try {
+<span class="nc" id="L45">            Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">            if(!Objects.equals(ANONYMOUS_USER,principal.toString())){</span>
+<span class="nc" id="L47">                UserDetails user = (UserDetails) principal;</span>
+<span class="nc" id="L48">                String str = redisTemplate.get(REDIS_PRE + user.getUsername());</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">                if(str != null) {</span>
+<span class="nc" id="L50">                    this.setFieldValByName(CREATE_BY, str, metaObject);</span>
+                } else {
+<span class="nc" id="L52">                    this.setFieldValByName(CREATE_BY, user.getUsername(), metaObject);</span>
+                }
+            }
+<span class="nc" id="L55">            this.setFieldValByName(CREATE_TIME, new Date(), metaObject);</span>
+        }
+<span class="nc" id="L57">        catch (NullPointerException e) {</span>
+<span class="nc" id="L58">            this.setFieldValByName(CREATE_BY, DEFALUT_STR, metaObject);</span>
+<span class="nc" id="L59">            this.setFieldValByName(CREATE_TIME, new Date(), metaObject);</span>
+<span class="nc" id="L60">        }</span>
+<span class="nc" id="L61">    }</span>
+
+    @Override
+    @ApiOperation(value = &quot;编辑填充&quot;)
+    public void updateFill(MetaObject metaObject) {
+        try {
+<span class="nc" id="L67">            Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">            if(!Objects.equals(ANONYMOUS_USER,principal.toString())){</span>
+<span class="nc" id="L69">                UserDetails user = (UserDetails) principal;</span>
+<span class="nc" id="L70">                this.setFieldValByName(UPDATE_BY, user.getUsername(), metaObject);</span>
+<span class="nc" id="L71">                String str = redisTemplate.get(REDIS_PRE + user.getUsername());</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">                if(str != null) {</span>
+<span class="nc" id="L73">                    this.setFieldValByName(UPDATE_BY, str, metaObject);</span>
+                } else {
+<span class="nc" id="L75">                    this.setFieldValByName(UPDATE_BY, user.getUsername(), metaObject);</span>
+                }
+            }
+<span class="nc" id="L78">            this.setFieldValByName(UPDATE_TIME, new Date(), metaObject);</span>
+        }
+<span class="nc" id="L80">        catch (NullPointerException e) {</span>
+<span class="nc" id="L81">            this.setFieldValByName(UPDATE_BY, DEFALUT_STR, metaObject);</span>
+<span class="nc" id="L82">            this.setFieldValByName(UPDATE_TIME, new Date(), metaObject);</span>
+<span class="nc" id="L83">        }</span>
+<span class="nc" id="L84">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

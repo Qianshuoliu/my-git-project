@@ -1,0 +1,629 @@
+{
+  "info": {
+    "_postman_id": "8f3c1a42-6b7e-4e0a-9c1d-2b5f7a9e4c31",
+    "name": "医院门诊预约挂号系统 - 回归套件（Newman CI）",
+    "description": "面向命令行/CI 的回归套件：一次运行串起「管理员登录 → 放号 → 患者预约 → 付款/取消 → 号源恢复」主链路，并对 BUG-001/002/004/005/009 的修复做回归断言。\n\n验证码无法由 Postman 直接从 Redis 读取，故 captchaId/code 由运行器（test-work/auto/run_postman.py）生成后通过环境变量注入，运行前必须先初始化验证码。\n\n运行方式：\n  cd test-work/05-postman/npm\n  ./node_modules/.bin/newman run ../order-register.regression.postman_collection.json \\\n    --env-var baseUrl=http://127.0.0.1:8081 --env-var adminCaptchaId=xxx --env-var adminCode=1234 \\\n    --env-var captchaId=yyy --env-var code=5678 --env-var doctorId=... --env-var date=2027-05-08 \\\n    -r cli,json,htmlextra",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 认证",
+      "item": [
+        {
+          "name": "1.1 管理员登录（获取 adminToken）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('业务成功 success=true', function () { pm.expect(j.success).to.be.true; });",
+                  "pm.test('返回非空 accessToken', function () {",
+                  "  pm.expect(j.result).to.be.a('string');",
+                  "  pm.expect(j.result.length).to.be.above(10);",
+                  "});",
+                  "if (j.success) { pm.collectionVariables.set('adminToken', j.result); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "{{adminUser}}", "type": "text" },
+                { "key": "password", "value": "{{adminPwd}}", "type": "text" },
+                { "key": "code", "value": "{{adminCode}}", "type": "text" },
+                { "key": "captchaId", "value": "{{adminCaptchaId}}", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/zwz/login", "host": ["{{baseUrl}}"], "path": ["zwz", "login"] }
+          }
+        },
+        {
+          "name": "1.2 患者登录（获取 token）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('业务成功 success=true', function () { pm.expect(j.success).to.be.true; });",
+                  "pm.test('返回非空 accessToken', function () {",
+                  "  pm.expect(j.result).to.be.a('string');",
+                  "  pm.expect(j.result.length).to.be.above(10);",
+                  "});",
+                  "if (j.success) { pm.collectionVariables.set('token', j.result); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "{{userUser}}", "type": "text" },
+                { "key": "password", "value": "{{userPwd}}", "type": "text" },
+                { "key": "code", "value": "{{code}}", "type": "text" },
+                { "key": "captchaId", "value": "{{captchaId}}", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/zwz/login", "host": ["{{baseUrl}}"], "path": ["zwz", "login"] }
+          }
+        },
+        {
+          "name": "1.3 未携带令牌访问医生列表（应被拒绝）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var txt = pm.response.text();",
+                  "pm.test('未携带令牌时不返回医生数据', function () {",
+                  "  if (!txt || txt.trim() === '') { return; }",
+                  "  var j = JSON.parse(txt);",
+                  "  pm.expect(j.success, '应拒绝未认证请求').to.not.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/doctor/getByPage?pageNumber=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "doctor", "getByPage"],
+              "query": [
+                { "key": "pageNumber", "value": "1" },
+                { "key": "pageSize", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.4 当前登录用户信息（记录 userId）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('返回当前用户 userId', function () {",
+                  "  pm.expect(j.success).to.be.true;",
+                  "  pm.expect(j.result.id).to.be.a('string');",
+                  "});",
+                  "if (j.success) { pm.collectionVariables.set('userId', j.result.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": { "raw": "{{baseUrl}}/zwz/user/info", "host": ["{{baseUrl}}"], "path": ["zwz", "user", "info"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 医生与号源（管理员）",
+      "item": [
+        {
+          "name": "2.1 医生分页查询",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('查询成功且返回记录', function () {",
+                  "  pm.expect(j.success).to.be.true;",
+                  "  pm.expect(j.result.records.length).to.be.above(0);",
+                  "  pm.expect(j.result.total).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "accessToken", "value": "{{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/doctor/getByPage?pageNumber=1&pageSize=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "doctor", "getByPage"],
+              "query": [
+                { "key": "pageNumber", "value": "1" },
+                { "key": "pageSize", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.2 医生放号（上午 2 个号）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('放号成功', function () {",
+                  "  pm.expect(j.success).to.be.true;",
+                  "  pm.expect(j.message).to.eql('放号成功');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/doctorScheduling/addNumber?doctorId={{doctorId}}&date={{date}}&step=0&number=2",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "doctorScheduling", "addNumber"],
+              "query": [
+                { "key": "doctorId", "value": "{{doctorId}}" },
+                { "key": "date", "value": "{{date}}" },
+                { "key": "step", "value": "0" },
+                { "key": "number", "value": "2" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.3 号源查询（取两个可用号源 ID）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('接口返回成功（BUG-007 回归：不带 step 不再 NPE）', function () { pm.expect(j.success).to.be.true; });",
+                  "var recs = (j.result && j.result.records) ? j.result.records : [];",
+                  "var free = recs.filter(function (r) { return r.orderFlag === 0; })",
+                  "               .sort(function (a, b) { return Number(a.number) - Number(b.number); });",
+                  "pm.test('当日存在两个可用号源', function () { pm.expect(free.length).to.be.at.least(2); });",
+                  "if (free.length >= 2) {",
+                  "  pm.collectionVariables.set('slotA', free[0].id);",
+                  "  pm.collectionVariables.set('slotB', free[1].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "accessToken", "value": "{{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/doctorScheduling/getByPage?pageNumber=1&pageSize=100&doctorId={{doctorId}}&date={{date}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "doctorScheduling", "getByPage"],
+              "query": [
+                { "key": "pageNumber", "value": "1" },
+                { "key": "pageSize", "value": "100" },
+                { "key": "doctorId", "value": "{{doctorId}}" },
+                { "key": "date", "value": "{{date}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 患者预约（回归 BUG-002/005/009）",
+      "item": [
+        {
+          "name": "3.1 预约号源 A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('预约成功', function () {",
+                  "  pm.expect(j.success).to.be.true;",
+                  "  pm.expect(j.message).to.eql('预约成功!');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/addOrder?orderId={{slotA}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "addOrder"],
+              "query": [{ "key": "orderId", "value": "{{slotA}}" }]
+            }
+          }
+        },
+        {
+          "name": "3.2 重复预约同一号源（应被拦截，BUG-002/009 回归）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('重复预约被拦截', function () { pm.expect(j.success).to.be.false; });",
+                  "pm.test('错误信息为重复预约或号源已被约', function () {",
+                  "  pm.expect(j.message).to.match(/重复预约|手慢/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/addOrder?orderId={{slotA}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "addOrder"],
+              "query": [{ "key": "orderId", "value": "{{slotA}}" }]
+            }
+          }
+        },
+        {
+          "name": "3.3 预约号源 B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('预约成功', function () { pm.expect(j.success).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/addOrder?orderId={{slotB}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "addOrder"],
+              "query": [{ "key": "orderId", "value": "{{slotB}}" }]
+            }
+          }
+        },
+        {
+          "name": "3.4 我的挂号（取订单 A/B 的订单 ID）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "var recs = (j.result && j.result.records) ? j.result.records : [];",
+                  "var mine = pm.collectionVariables.get('userId');",
+                  "pm.test('查询成功且返回本人订单', function () {",
+                  "  pm.expect(j.success).to.be.true;",
+                  "  pm.expect(recs.length).to.be.above(0);",
+                  "});",
+                  "pm.test('返回记录全部属于当前用户（BUG-005 回归）', function () {",
+                  "  recs.forEach(function (r) { pm.expect(String(r.userId)).to.eql(String(mine)); });",
+                  "});",
+                  "var a = null, b = null;",
+                  "recs.forEach(function (r) {",
+                  "  if (r.orderId === pm.collectionVariables.get('slotA') && r.status === 0) { a = r.id; }",
+                  "  if (r.orderId === pm.collectionVariables.get('slotB') && r.status === 0) { b = r.id; }",
+                  "});",
+                  "pm.test('找到 A/B 两笔待处理订单', function () {",
+                  "  pm.expect(a, '订单 A 缺失').to.be.a('string');",
+                  "  pm.expect(b, '订单 B 缺失').to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set('orderA', a);",
+                  "pm.collectionVariables.set('orderB', b);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "accessToken", "value": "{{token}}" },
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "pageNumber", "value": "1", "type": "text" },
+                { "key": "pageSize", "value": "50", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/zwz/hospitalOrder/getMyOrderList", "host": ["{{baseUrl}}"], "path": ["zwz", "hospitalOrder", "getMyOrderList"] }
+          }
+        },
+        {
+          "name": "3.5 患者调用全量订单查询（应仅返回本人，BUG-005 回归）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "var recs = (j.result && j.result.records) ? j.result.records : [];",
+                  "var mine = pm.collectionVariables.get('userId');",
+                  "pm.test('患者调用 getByPage 仅返回本人订单', function () {",
+                  "  recs.forEach(function (r) { pm.expect(String(r.userId)).to.eql(String(mine)); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/getByPage?pageNumber=1&pageSize=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "getByPage"],
+              "query": [
+                { "key": "pageNumber", "value": "1" },
+                { "key": "pageSize", "value": "50" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 付款与取消（回归 BUG-001/004）",
+      "item": [
+        {
+          "name": "4.1 订单 A 付款",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('付款成功', function () {",
+                  "  pm.expect(j.success).to.be.true;",
+                  "  pm.expect(j.message).to.eql('付款成功');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/payMoney?orderId={{orderA}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "payMoney"],
+              "query": [{ "key": "orderId", "value": "{{orderA}}" }]
+            }
+          }
+        },
+        {
+          "name": "4.2 订单 A 重复付款（应被拦截，BUG-004 回归）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('重复付款被拦截', function () { pm.expect(j.success).to.be.false; });",
+                  "pm.test('提示已付款', function () { pm.expect(j.message).to.include('已付款'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/payMoney?orderId={{orderA}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "payMoney"],
+              "query": [{ "key": "orderId", "value": "{{orderA}}" }]
+            }
+          }
+        },
+        {
+          "name": "4.3 订单 B 取消",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('取消成功', function () {",
+                  "  pm.expect(j.success).to.be.true;",
+                  "  pm.expect(j.message).to.eql('取消成功');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/noneOrder?orderId={{orderB}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "noneOrder"],
+              "query": [{ "key": "orderId", "value": "{{orderB}}" }]
+            }
+          }
+        },
+        {
+          "name": "4.4 取消后号源 B 恢复（BUG-001 回归）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "var recs = (j.result && j.result.records) ? j.result.records : [];",
+                  "var target = recs.filter(function (r) { return r.id === pm.collectionVariables.get('slotB'); })[0];",
+                  "pm.test('号源 B 存在', function () { pm.expect(target).to.not.be.undefined; });",
+                  "pm.test('取消后 order_flag 恢复为 0', function () {",
+                  "  pm.expect(target.orderFlag, '号源应恢复为可预约').to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "accessToken", "value": "{{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/doctorScheduling/getByPage?pageNumber=1&pageSize=100&doctorId={{doctorId}}&date={{date}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "doctorScheduling", "getByPage"],
+              "query": [
+                { "key": "pageNumber", "value": "1" },
+                { "key": "pageSize", "value": "100" },
+                { "key": "doctorId", "value": "{{doctorId}}" },
+                { "key": "date", "value": "{{date}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.5 订单 B 重复取消（应被拦截，BUG-004 回归）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('重复取消被拦截', function () { pm.expect(j.success).to.be.false; });",
+                  "pm.test('提示已取消', function () { pm.expect(j.message).to.include('已取消'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/hospitalOrder/noneOrder?orderId={{orderB}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "hospitalOrder", "noneOrder"],
+              "query": [{ "key": "orderId", "value": "{{orderB}}" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 权限边界（已知缺陷复现，仅记录不断言）",
+      "item": [
+        {
+          "name": "5.1 患者越权放号（BUG-024 复现）",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "console.log('[BUG-024] 患者调用放号接口 -> success=' + j.success + ' message=' + j.message);",
+                  "pm.test('接口可达并返回结构化响应', function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "accessToken", "value": "{{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/zwz/doctorScheduling/addNumber?doctorId={{doctorId}}&date={{date}}&step=1&number=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["zwz", "doctorScheduling", "addNumber"],
+              "query": [
+                { "key": "doctorId", "value": "{{doctorId}}" },
+                { "key": "date", "value": "{{date}}" },
+                { "key": "step", "value": "1" },
+                { "key": "number", "value": "1" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8081" },
+    { "key": "adminUser", "value": "admin" },
+    { "key": "userUser", "value": "17859654121" },
+    { "key": "doctorId", "value": "" },
+    { "key": "date", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "token", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "slotA", "value": "" },
+    { "key": "slotB", "value": "" },
+    { "key": "orderA", "value": "" },
+    { "key": "orderB", "value": "" }
+  ]
+}

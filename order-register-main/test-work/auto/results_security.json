@@ -1,0 +1,177 @@
+{
+  "TC-210": {
+    "title": "管理员访问管理菜单",
+    "expected": "管理菜单可见",
+    "actual": "管理员菜单树 5 个顶级节点（数据中心、样例演示、科室医生、预约挂号）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-211": {
+    "title": "患者访问管理菜单",
+    "expected": "管理菜单不可见",
+    "actual": "患者菜单树返回 0 个节点（空）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-212": {
+    "title": "患者访问管理员接口",
+    "expected": "返回 403/拒绝",
+    "actual": "患者调用 /zwz/role/getAllList 返回 HTTP 200、success=True，读取到 2 个角色",
+    "status": "失败",
+    "defect": "BUG-034"
+  },
+  "TC-213": {
+    "title": "未登录访问接口",
+    "expected": "返回 401",
+    "actual": "无 token 返回 code=401、message=登陆失效",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-214": {
+    "title": "角色菜单权限查询",
+    "expected": "权限正确返回",
+    "actual": "角色分页返回 2 条，其中 1 条带 permissions 集合（示例：ROLE_ADMIN 共 44 项）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-215": {
+    "title": "角色新增",
+    "expected": "新增成功",
+    "actual": "返回：OK；库中 name=QA临时角色",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-216": {
+    "title": "角色编辑",
+    "expected": "编辑成功",
+    "actual": "返回：OK；库中 name=QA临时角色v2",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-218": {
+    "title": "角色设置默认",
+    "expected": "设置成功",
+    "actual": "返回 OK；库中 default_role=1（切换后被还原为 0）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-217": {
+    "title": "角色删除",
+    "expected": "删除成功",
+    "actual": "返回：OK；库中剩余 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-219": {
+    "title": "角色权限分配",
+    "expected": "分配成功",
+    "actual": "分配 4 个权限（数据中心、科室医生、科室管理、用户管理）返回：OK；role_permission 共 4 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-220": {
+    "title": "移除权限",
+    "expected": "移除成功",
+    "actual": "清空权限返回：OK；role_permission 剩余 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-221": {
+    "title": "权限立即生效",
+    "expected": "权限立即生效",
+    "actual": "分配权限后菜单 2 个节点；移除后同一 token 再查菜单 0 个节点（立即生效）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-222": {
+    "title": "禁用用户登录",
+    "expected": "拒绝登录",
+    "actual": "禁用后 status=-1；被禁用账号登录返回：系统当前不能登陆，请稍后再试",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-223": {
+    "title": "启用用户登录",
+    "expected": "可正常登录",
+    "actual": "启用后 status=0；登录成功，返回 token 已获取",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-224": {
+    "title": "JWT失效访问",
+    "expected": "返回 401",
+    "actual": "篡改签名的 token 请求返回 code=401、message=登录状态失效，需要重登！（未构造真实过期 token，签名校验路径等价）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-225": {
+    "title": "伪造JWT访问",
+    "expected": "返回 401",
+    "actual": "伪造 token 返回 code=401，message=登录状态失效，需要重登！",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-226": {
+    "title": "修改请求用户ID越权",
+    "expected": "拒绝",
+    "actual": "p1 以 p2 的 id 调用 /zwz/user/edit：返回空响应体（服务端异常，未给出 403）；p2 昵称 未变（权限测试患者2→权限测试患者2）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-227": {
+    "title": "修改他人资料",
+    "expected": "拒绝",
+    "actual": "p1 调用 /zwz/user/admin/edit 修改 p2 昵称：返回空响应体（服务端异常，未给出 403）（库中仍为「权限测试患者2」）；再给自己挂 ROLE_ADMIN：未成功",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-228": {
+    "title": "查看他人订单",
+    "expected": "拒绝",
+    "actual": "p1 查询订单返回 0 条，其中他人订单 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-229": {
+    "title": "接口参数注入字符",
+    "expected": "安全处理，不执行注入",
+    "actual": "doctorName=\"' OR '1'='1\" 返回 total=0（未返回全量，MyBatis 预编译生效）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-230": {
+    "title": "超长请求参数",
+    "expected": "返回明确错误",
+    "actual": "5000 字符 doctorName 请求 HTTP 200，接口正常返回 total=0，无 500/无异常",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-231": {
+    "title": "非法HTTP方法",
+    "expected": "返回 405/拒绝",
+    "actual": "DELETE 请求返回 HTTP 405（Method Not Allowed）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-232": {
+    "title": "重复请求",
+    "expected": "幂等或明确提示",
+    "actual": "首次：预约成功!；重复：您已预约过该号源,请勿重复预约；订单 1 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-233": {
+    "title": "敏感接口未授权",
+    "expected": "拒绝",
+    "actual": "无 token 调用 /zwz/user/resetPass 返回 code=401",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-234": {
+    "title": "权限错误返回码",
+    "expected": "返回 401/403 明确",
+    "actual": "越权请求 /zwz/role/getAllList 返回 HTTP 200、业务 code=200、success=true，未返回 401/403（BUG-034）",
+    "status": "失败",
+    "defect": "BUG-034"
+  }
+}

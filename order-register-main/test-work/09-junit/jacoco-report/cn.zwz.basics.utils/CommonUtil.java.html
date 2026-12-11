@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CommonUtil.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.utils</a> &gt; <span class="el_source">CommonUtil.java</span></div><h1>CommonUtil.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.utils;
+
+import cn.zwz.basics.parameter.CommonConstant;
+import cn.zwz.basics.exception.ZwzException;
+import cn.zwz.data.utils.ZwzNullUtils;
+import io.swagger.annotations.ApiOperation;
+
+import java.security.SecureRandom;
+import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * 公用工具类
+ * @author 郑为中
+ */
+<span class="nc" id="L17">public class CommonUtil {</span>
+
+<span class="nc" id="L19">    private static SecureRandom random = new SecureRandom();</span>
+
+    @ApiOperation(value = &quot;生成随机文件名称&quot;)
+    public static String renamePic(String fileName) {
+<span class="nc" id="L23">        return UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;) + fileName.substring(fileName.lastIndexOf(&quot;.&quot;));</span>
+    }
+
+    @ApiOperation(value = &quot;生成随机企微验证码&quot;)
+    public static String getRandomTwoNum() {
+<span class="nc" id="L28">        int num = random.nextInt(99);</span>
+        // 不足六位前面补0
+<span class="nc" id="L30">        String str = String.format(&quot;%02d&quot;, num);</span>
+<span class="nc" id="L31">        return str;</span>
+    }
+
+    @ApiOperation(value = &quot;避免删除 DFS 死循环&quot;)
+    public static Boolean judgeIds(String tempString, String[] list){
+<span class="nc" id="L36">        boolean flag = true;</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        for(String id : list){</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">            if(Objects.equals(tempString,id)){</span>
+<span class="nc" id="L39">                flag = false;</span>
+<span class="nc" id="L40">                break;</span>
+            }
+        }
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        return !flag;</span>
+    }
+
+    @ApiOperation(value = &quot;生成随机6位验证码&quot;)
+    public static String getRandomNum() {
+<span class="nc" id="L48">        Random random = new Random();</span>
+<span class="nc" id="L49">        int num = random.nextInt(999999);</span>
+<span class="nc" id="L50">        return String.format(&quot;%06d&quot;, num);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

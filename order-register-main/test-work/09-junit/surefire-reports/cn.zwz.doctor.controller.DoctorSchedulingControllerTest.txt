@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cn.zwz.doctor.controller.DoctorSchedulingControllerTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.247 s - in cn.zwz.doctor.controller.DoctorSchedulingControllerTest

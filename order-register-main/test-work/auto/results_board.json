@@ -1,0 +1,107 @@
+{
+  "TC-175": {
+    "title": "新增留言",
+    "expected": "新增成功",
+    "actual": "返回：OK；库中记录 user=留言患者1 content=[自动化]留言测试内容 reply_id='' date=2026-11-09 18:53:12",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-176": {
+    "title": "留言内容为空",
+    "expected": "提示内容不能为空",
+    "actual": "空串返回：留言不能为空；缺省参数 HTTP 400",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-177": {
+    "title": "留言内容超长",
+    "expected": "提示过长",
+    "actual": "留言 content 列为 varchar(255)，实测：50/100 字成功；300 字、700 字、1024 字（ASCII）均返回 HTTP 200 空响应体（服务端异常被吞），内容未入库且无任何提示；实体 @Length(max=1024) 未与库结构对齐（BUG-027）",
+    "status": "失败",
+    "defect": "BUG-027"
+  },
+  "TC-178": {
+    "title": "正常回复留言",
+    "expected": "回复成功",
+    "actual": "返回：OK；回复记录 reply_id=2119745112497065984",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-179": {
+    "title": "回复内容为空",
+    "expected": "提示不能为空",
+    "actual": "空串回复返回 OK、全空格回复返回 OK，均已入库；回复接口未校验内容非空（BUG-028）",
+    "status": "失败",
+    "defect": "BUG-028"
+  },
+  "TC-180": {
+    "title": "患者查看自己的留言",
+    "expected": "可正常查看",
+    "actual": "患者端 getByPage 返回 4 条（含本人 1 条），reply_id='' 过滤生效",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-181": {
+    "title": "管理员查看全部留言",
+    "expected": "可查看全部留言",
+    "actual": "管理员 getAll 返回 7 条，库中 7 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-182": {
+    "title": "留言分页",
+    "expected": "正确分页",
+    "actual": "total=7，第1页 2 条、第2页 2 条，无重复=True",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-183": {
+    "title": "编辑留言",
+    "expected": "编辑成功",
+    "actual": "返回：OK；库中内容变为「[自动化]已编辑内容」",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-184": {
+    "title": "删除留言",
+    "expected": "删除成功",
+    "actual": "返回：OK；库中剩余 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-185": {
+    "title": "删除不存在留言",
+    "expected": "返回明确提示",
+    "actual": "删除不存在的 id 返回 success=true、message=OK，无任何提示（BUG-029）",
+    "status": "失败",
+    "defect": "BUG-029"
+  },
+  "TC-186": {
+    "title": "重复提交留言",
+    "expected": "不重复生成",
+    "actual": "连续提交 2 次相同内容，库中同内容留言 0→2 条，无幂等/去重（BUG-030）",
+    "status": "失败",
+    "defect": "BUG-030"
+  },
+  "TC-187": {
+    "title": "特殊字符留言",
+    "expected": "按文本转义显示，无脚本执行",
+    "actual": "服务端按原文存储（含 <script> 原文）；前端 Vue 列表使用 {{ }} 插值渲染，默认 HTML 转义，脚本不会执行",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-188": {
+    "title": "未登录访问留言",
+    "expected": "提示先登录",
+    "actual": "无 token 返回 code=401，message=登陆失效",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-189": {
+    "title": "患者越权修改他人留言",
+    "expected": "拒绝",
+    "actual": "p1 修改 p2 的留言返回 OK，内容由「[自动化]p2的留言」变为「[自动化]被他人篡改」，编辑接口无归属校验（BUG-031）",
+    "status": "失败",
+    "defect": "BUG-031"
+  }
+}

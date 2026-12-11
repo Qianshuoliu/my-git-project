@@ -1,0 +1,205 @@
+{
+  "TC-091": {
+    "title": "放号日期为空",
+    "expected": "提示日期不能为空",
+    "actual": "空字符串：放号日期格式不正确，应为 yyyy-MM-dd；缺省参数 HTTP 响应 {'timestamp': '2026-11-09T17:51:31.577+08:00', 'status': 400, 'error': 'Bad Request', 'path': '/zwz/doctorScheduling/add",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-092": {
+    "title": "放号日期为过去日期",
+    "expected": "提示不能放过去日期",
+    "actual": "返回：不能为过去的日期放号；库中该日期记录 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-093": {
+    "title": "放号日期为当天",
+    "expected": "放号成功",
+    "actual": "返回：放号成功；新增 2 条（0→2）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-094": {
+    "title": "放号日期为未来日期",
+    "expected": "放号成功",
+    "actual": "返回：放号成功；2026-12-01 新增 2 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-095": {
+    "title": "上午时段放号",
+    "expected": "放号成功",
+    "actual": "返回：放号成功；step=0 记录 2 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-096": {
+    "title": "下午时段放号",
+    "expected": "放号成功",
+    "actual": "返回：放号成功；step=1 记录 2 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-097": {
+    "title": "号源数量为1",
+    "expected": "放号成功，1 个号源",
+    "actual": "返回：放号成功；记录 1 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-098": {
+    "title": "号源数量为0",
+    "expected": "提示数量非法",
+    "actual": "返回：放号数必须大于0；记录 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-099": {
+    "title": "号源数量为负数",
+    "expected": "提示数量非法",
+    "actual": "返回：放号数必须大于0；记录 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-100": {
+    "title": "号源数量超大",
+    "expected": "提示非法或成功（记录实际行为）",
+    "actual": "以 1000 代 999999 执行（避免百万级插入阻塞），返回：放号成功；实际写入 1000 条，耗时 2.4s；代码无上限校验，理论上 999999 亦可写入",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-101": {
+    "title": "重复日期+时段放号",
+    "expected": "提示重复或覆盖（记录实际行为）",
+    "actual": "第二次放号返回：放号成功；记录数 3→6，排号 1,1,2,2,3,3，出现重复排号",
+    "status": "失败",
+    "defect": "重复放号未去重也未覆盖，产生重复号源"
+  },
+  "TC-102": {
+    "title": "同医生同日期不同时间段",
+    "expected": "分别放号成功",
+    "actual": "上午 放号成功（2 条），下午 放号成功（2 条）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-103": {
+    "title": "不同医生同日期同时间段",
+    "expected": "分别成功，互不影响",
+    "actual": "王海花 2 条 / 陈伟 2 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-104": {
+    "title": "查询号源",
+    "expected": "正确显示号源",
+    "actual": "getByPage 返回 total=2，记录 2 条（库中 2 条）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-105": {
+    "title": "修改号源",
+    "expected": "修改成功",
+    "actual": "返回：OK；库中排号变为 88",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-106": {
+    "title": "删除号源",
+    "expected": "删除成功",
+    "actual": "返回：OK；库中剩余 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-107": {
+    "title": "号源删除后患者端展示",
+    "expected": "患者端不再显示该号源",
+    "actual": "患者端查询 2026-12-10 返回 1 条，已删除号源未出现",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-108": {
+    "title": "无号源时患者端提示",
+    "expected": "提示无号源",
+    "actual": "患者端查询 2026-12-31 返回 total=0，前端表格呈空态（通用「暂无数据」文案）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-109": {
+    "title": "号源数量显示准确",
+    "expected": "数量显示准确一致",
+    "actual": "页面 total=4，数据库 4 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-110": {
+    "title": "号源消耗后剩余数量准确",
+    "expected": "剩余数量计算正确",
+    "actual": "返回：预约成功!；该号 order_flag=1；上午共 2 个号源，已约 1，剩余 1",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-111": {
+    "title": "取消预约后号源恢复",
+    "expected": "号源数量 +1 恢复",
+    "actual": "返回：取消成功；取消后 order_flag=0（0 表示可再次预约）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-112": {
+    "title": "付款后号源状态正确",
+    "expected": "号源状态正确",
+    "actual": "付款返回：付款成功；订单 money_flag=1 status=0；号源 order_flag=1（保持已占用）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-113": {
+    "title": "同一患者重复预约同一号源",
+    "expected": "提示已预约",
+    "actual": "返回：您已预约过该号源,请勿重复预约；该号源未取消订单 1 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-114": {
+    "title": "同一患者预约不同医生",
+    "expected": "可分别预约",
+    "actual": "返回：预约成功!；该患者有效订单 1→2 条（跨医生）",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-115": {
+    "title": "管理员权限控制",
+    "expected": "拒绝，仅管理员可放号",
+    "actual": "患者账号调用放号接口，返回：放号成功；号源记录 0→2",
+    "status": "失败",
+    "defect": "患者（ROLE_USER）可调用放号接口写入号源，越权"
+  },
+  "TC-116": {
+    "title": "异常日期格式",
+    "expected": "提示日期格式错误",
+    "actual": "返回：放号日期格式不正确，应为 yyyy-MM-dd；库中记录 0 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-117": {
+    "title": "高并发扣减号源",
+    "expected": "号源数准确、不超卖",
+    "actual": "8 线程并发抢 1 个号：成功 1 次，生成有效订单 1 条，order_flag=1",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-118": {
+    "title": "数据库号源与页面数量一致",
+    "expected": "两者一致",
+    "actual": "页面 total=4，数据库 4 条",
+    "status": "通过",
+    "defect": ""
+  },
+  "TC-119": {
+    "title": "号源状态持久化",
+    "expected": "号源状态正确持久化",
+    "actual": "库中 order_flag=1，重新分页查询返回 orderFlag=1",
+    "status": "通过",
+    "defect": ""
+  }
+}

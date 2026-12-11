@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RedisController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.data.controller</a> &gt; <span class="el_source">RedisController.java</span></div><h1>RedisController.java</h1><pre class="source lang-java linenums">package cn.zwz.data.controller;
+
+import cn.zwz.basics.redis.RedisTemplateHelper;
+import cn.zwz.basics.utils.PageUtil;
+import cn.zwz.basics.utils.ResultUtil;
+import cn.zwz.basics.baseVo.PageVo;
+import cn.zwz.basics.baseVo.Result;
+import cn.zwz.data.utils.ZwzNullUtils;
+import cn.zwz.data.vo.RedisInfo;
+import cn.zwz.data.vo.RedisVo;
+import cn.hutool.core.date.DateUtil;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Redis
+ * @author 郑为中
+ */
+@RestController
+@Api(tags = &quot;Redis缓存管理接口&quot;)
+@RequestMapping(&quot;/zwz/redis&quot;)
+@Transactional
+<span class="nc" id="L33">public class RedisController {</span>
+
+    @ApiModelProperty(value = &quot;最大键值数&quot;)
+    private static final int maxSize = 100000;
+
+    private static final String DATE_FORMAT_IN_REDIS = &quot;HH:mm:ss&quot;;
+
+    private static final String STEP_STR_IN_REDIS = &quot;*&quot;;
+
+<span class="nc" id="L42">    private static final Integer INIT_SIZE_IN_REDIS = 16;</span>
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private RedisTemplateHelper redisTemplateHelper;
+
+    @RequestMapping(value = &quot;/save&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;新增&quot;)
+    public Result&lt;Object&gt; save(@RequestParam String key,@RequestParam String value,@RequestParam Long expireTime){
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if(expireTime == 0L) {</span>
+<span class="nc" id="L54">            return ResultUtil.success();</span>
+        }
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        if(expireTime &lt; 0){</span>
+<span class="nc" id="L57">            redisTemplate.opsForValue().set(key ,value);</span>
+        }
+<span class="nc" id="L59">        redisTemplate.opsForValue().set(key ,value, expireTime, TimeUnit.SECONDS);</span>
+<span class="nc" id="L60">        return ResultUtil.success();</span>
+    }
+
+    @RequestMapping(value = &quot;/delByKeys&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;删除&quot;)
+    public Result&lt;Object&gt; delByKeys(@RequestParam String[] keys){
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        for(String redisKey : keys){</span>
+<span class="nc" id="L67">            redisTemplate.delete(redisKey);</span>
+        }
+<span class="nc" id="L69">        return ResultUtil.success();</span>
+    }
+
+    @RequestMapping(value = &quot;/delAll&quot;, method = RequestMethod.POST)
+    @ApiOperation(value = &quot;全部删除&quot;)
+    public Result&lt;Object&gt; delAll(){
+<span class="nc" id="L75">        redisTemplate.delete(redisTemplateHelper.keys(STEP_STR_IN_REDIS));</span>
+<span class="nc" id="L76">        return ResultUtil.success();</span>
+    }
+
+    @RequestMapping(value = &quot;/getKeySize&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;获取实时key大小&quot;)
+    public Result&lt;Object&gt; getKeySize(){
+<span class="nc" id="L82">        Map&lt;String, Object&gt; map = new HashMap&lt;&gt;(INIT_SIZE_IN_REDIS);</span>
+<span class="nc" id="L83">        map.put(&quot;keySize&quot;, redisTemplate.getConnectionFactory().getConnection().dbSize());</span>
+<span class="nc" id="L84">        map.put(&quot;time&quot;, DateUtil.format(new Date(), DATE_FORMAT_IN_REDIS));</span>
+<span class="nc" id="L85">        return ResultUtil.data(map);</span>
+    }
+
+    @RequestMapping(value = &quot;/getMemory&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;获取实时内存大小&quot;)
+    public Result&lt;Object&gt; getMemory(){
+<span class="nc" id="L91">        Map&lt;String, Object&gt; hashMap = new HashMap&lt;&gt;(INIT_SIZE_IN_REDIS);</span>
+<span class="nc" id="L92">        Properties properties = redisTemplate.getConnectionFactory().getConnection().info(&quot;memory&quot;);</span>
+<span class="nc" id="L93">        hashMap.put(&quot;memory&quot;, properties.get(&quot;used_memory&quot;));</span>
+<span class="nc" id="L94">        hashMap.put(&quot;time&quot;, DateUtil.format(new Date(), DATE_FORMAT_IN_REDIS));</span>
+<span class="nc" id="L95">        return ResultUtil.data(hashMap);</span>
+    }
+
+    @RequestMapping(value = &quot;/getAllByPage&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;查询Redis数据&quot;)
+    public Result&lt;Page&lt;RedisVo&gt;&gt; getAllByPage(@RequestParam(required = false) String key,PageVo pageVo){
+<span class="nc" id="L101">        List&lt;RedisVo&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        if(!ZwzNullUtils.isNull(key)){</span>
+<span class="nc" id="L103">            key = STEP_STR_IN_REDIS + key + STEP_STR_IN_REDIS;</span>
+        } else{
+<span class="nc" id="L105">            key = STEP_STR_IN_REDIS;</span>
+        }
+<span class="nc" id="L107">        Set&lt;String&gt; keyListInSet = redisTemplateHelper.keys(key);</span>
+<span class="nc" id="L108">        int keyListInSetSize = keyListInSet.size();</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if(keyListInSetSize &gt; maxSize){</span>
+<span class="nc" id="L110">            keyListInSetSize = maxSize;</span>
+        }
+<span class="nc" id="L112">        int i = 0;</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        for (String keyInSet : keyListInSet) {</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">            if(i &gt; keyListInSetSize) {</span>
+<span class="nc" id="L115">                break;</span>
+            }
+<span class="nc" id="L117">            RedisVo redisVo = new RedisVo(keyInSet, &quot;&quot;, redisTemplate.getExpire(keyInSet, TimeUnit.SECONDS));</span>
+<span class="nc" id="L118">            list.add(redisVo);</span>
+<span class="nc" id="L119">            i++;</span>
+<span class="nc" id="L120">        }</span>
+<span class="nc" id="L121">        Page&lt;RedisVo&gt; page = new PageImpl&lt;RedisVo&gt;(PageUtil.listToPage(pageVo, list), PageUtil.initPage(pageVo), keyListInSetSize);</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        for (RedisVo vo : page.getContent()) {</span>
+<span class="nc" id="L123">            String ansValue = null;</span>
+            try {
+<span class="nc" id="L125">                ansValue = redisTemplate.opsForValue().get(vo.getKey());</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">                if(ansValue.length() &gt; 100){</span>
+<span class="nc" id="L127">                    ansValue = ansValue.substring(0, 100) + &quot;..&quot;;</span>
+                }
+<span class="nc" id="L129">                vo.setValue(ansValue);</span>
+<span class="nc" id="L130">            } catch (Exception ex){</span>
+<span class="nc" id="L131">                vo.setValue(&quot;二进制内容&quot;);</span>
+<span class="nc" id="L132">            }</span>
+<span class="nc" id="L133">        }</span>
+<span class="nc" id="L134">        return new ResultUtil&lt;Page&lt;RedisVo&gt;&gt;().setData(page);</span>
+    }
+
+    @RequestMapping(value = &quot;/info&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;获取Redis信息&quot;)
+    public Result&lt;Object&gt; info(){
+<span class="nc" id="L140">        List&lt;RedisInfo&gt; ans = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L141">        Properties redisSetting = redisTemplate.getConnectionFactory().getConnection().info();</span>
+<span class="nc" id="L142">        Set&lt;Object&gt; keys = redisSetting.keySet();</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">        for(Object key : keys){</span>
+<span class="nc" id="L144">            RedisInfo redisInfo = new RedisInfo();</span>
+<span class="nc" id="L145">            redisInfo.setValue(redisSetting.get(key).toString());</span>
+<span class="nc" id="L146">            redisInfo.setKey(key.toString());</span>
+<span class="nc" id="L147">            ans.add(redisInfo);</span>
+<span class="nc" id="L148">        }</span>
+<span class="nc" id="L149">        return new ResultUtil&lt;Object&gt;().setData(ans);</span>
+    }
+
+    @RequestMapping(value = &quot;/getByKey/{key}&quot;, method = RequestMethod.GET)
+    @ApiOperation(value = &quot;通过key获取&quot;)
+    public Result&lt;Object&gt; getByKey(@PathVariable String key){
+<span class="nc" id="L155">        Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L156">        String redisValue = redisTemplate.opsForValue().get(key);</span>
+<span class="nc" id="L157">        Long expireTimeUnit = redisTemplate.getExpire(key, TimeUnit.SECONDS);</span>
+<span class="nc" id="L158">        map.put(&quot;value&quot;, redisValue);</span>
+<span class="nc" id="L159">        map.put(&quot;expireTime&quot;, expireTimeUnit);</span>
+<span class="nc" id="L160">        return ResultUtil.data(map);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

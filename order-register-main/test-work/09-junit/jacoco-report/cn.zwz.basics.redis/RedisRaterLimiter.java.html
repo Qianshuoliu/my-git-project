@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RedisRaterLimiter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">order-register</a> &gt; <a href="index.source.html" class="el_package">cn.zwz.basics.redis</a> &gt; <span class="el_source">RedisRaterLimiter.java</span></div><h1>RedisRaterLimiter.java</h1><pre class="source lang-java linenums">package cn.zwz.basics.redis;
+
+import cn.hutool.core.util.StrUtil;
+import cn.zwz.data.utils.ZwzNullUtils;
+import io.swagger.annotations.ApiParam;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 限流算法
+ * @author 郑为中
+ */
+<span class="nc" id="L17">@Slf4j</span>
+@Component
+<span class="nc" id="L19">public class RedisRaterLimiter {</span>
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    private static final String INIT_TIMES = &quot;1&quot;;
+
+    private static final String LIMIT_MAX_PRE = &quot;ZWZ_LIMIT_MAX:&quot;;
+
+    private static final String LIMIT_NOW_PRE = &quot;ZWZ_LIMIT_NOW:&quot;;
+
+    public boolean getLimitFlag(@ApiParam(name = &quot;IP地址等唯一标识&quot;) String point, @ApiParam(name = &quot;限流次数&quot;) Integer limit, @ApiParam(name = &quot;限流单位时间&quot;) Long timeout) {
+<span class="nc bnc" id="L31" title="All 4 branches missed.">        if(limit &lt; 1 ||timeout &lt; 1){</span>
+<span class="nc" id="L32">            return true;</span>
+        }
+<span class="nc" id="L34">        String maxCountKey = LIMIT_MAX_PRE + point;</span>
+<span class="nc" id="L35">        String currCountKey = LIMIT_NOW_PRE + point;</span>
+        try {
+            // 限流次数
+<span class="nc" id="L38">            String maxCount = redisTemplate.opsForValue().get(maxCountKey);</span>
+            // 当前消耗次数
+<span class="nc" id="L40">            String currCount = redisTemplate.opsForValue().get(currCountKey);</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">            if(ZwzNullUtils.isNull(maxCount)){</span>
+                // 重置次数
+<span class="nc" id="L43">                redisTemplate.opsForValue().set(currCountKey, INIT_TIMES, timeout, TimeUnit.MILLISECONDS);</span>
+                // 放入限制次数
+<span class="nc" id="L45">                redisTemplate.opsForValue().set(maxCountKey, limit + &quot;&quot;, timeout, TimeUnit.MILLISECONDS);</span>
+<span class="nc" id="L46">                return true;</span>
+<span class="nc bnc" id="L47" title="All 4 branches missed.">            } else if (!ZwzNullUtils.isNull(maxCount) &amp;&amp; !ZwzNullUtils.isNull(currCount)){</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">                if(Integer.valueOf(currCount) &lt; Integer.valueOf(maxCount)){</span>
+<span class="nc" id="L49">                    redisTemplate.opsForValue().set(currCountKey, (Integer.valueOf(currCount) + 1) + &quot;&quot;, timeout, TimeUnit.MILLISECONDS);</span>
+<span class="nc" id="L50">                    return true;</span>
+                }
+            }
+<span class="nc" id="L53">            return true;</span>
+<span class="nc" id="L54">        } catch (Exception e) {</span>
+<span class="nc" id="L55">            log.warn(&quot;限流异常&quot; + e);</span>
+        }
+<span class="nc" id="L57">        return false;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
